@@ -4,6 +4,27 @@
 
 Please follow our [code of conduct](CODE_OF_CONDUCT.md). Report suspected vulnerabilities [privately](SECURITY.md).
 
+## Review a pull request
+
+Anyone with a GitHub account can join a [public review](https://github.com/AaronGrity/DFT-Harness/pulls). You can help without submitting code, joining a team or running a commercial EDA tool.
+
+1. Open a PR and read the author's review question. Choose one claim to check. If the queue is empty, try the [C4 regression](harness/tests/console/test_light_facts.py#L40-L51) and [report a counterexample](https://github.com/AaronGrity/DFT-Harness/issues/new?template=01-dft-case.yml) if you find one.
+2. In **Files changed**, compare the code with a test or a small counterexample. If you run a contributor's code, use an isolated environment without credentials or design data.
+3. Comment on the relevant line. State what you checked, what you observed and what remains untested. If the comment is pending, submit your review using **Comment** so the author can see it.
+
+> I checked the C4 count. The two largest groups share an endpoint, so together they reach three of four endpoints (75%). Could we also test two disjoint groups? I only read the diff.
+
+| Area | A useful review question |
+| --- | --- |
+| [ATPG](harness/tests/console/test_light_prompt.py#L643-L652) | Can a transition query return a stuck-at percentage? |
+| [Waveforms](harness/tests/console/test_console_wave.py) | Can the viewer show a pulse between two sampling edges? |
+| [Flow planning](harness/tests/flow/test_flow_spec.py) | Does an explicit exclusion survive when another feature depends on it? |
+| [Agent integration](harness/tests/advice/test_host_setup.py) | Can an answer include evidence outside the selected project? |
+
+**Want to review regularly?** [Volunteer by topic](https://github.com/AaronGrity/DFT-Harness/issues/new?template=03-reviewer.yml) in a public Issue. Keep `[Reviewer]` in the title. While it is open, maintainers can [find volunteers](https://github.com/AaronGrity/DFT-Harness/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22%5BReviewer%5D%22) and mention a matching reviewer on a PR with a specific question. Close your Issue to opt out. You can skip any request.
+
+Maintainers handle merges. Volunteering grants no write access. A code review does not certify a chip design for tapeout.
+
 ## Share a case
 
 A single synthetic log line can expose a parser bug. On GitHub, choose **Issues → New issue**. English and Chinese are welcome.
@@ -12,7 +33,7 @@ A single synthetic log line can expose a parser bug. On GitHub, choose **Issues 
 | --- | --- |
 | A result you can reproduce | **DFT case / 复现问题**. Include the smallest input, the command and the difference between expected and actual results. |
 | A missing check, a workflow idea or an unclear instruction | **Workflow idea / 改进建议**. Describe the decision an engineer needs to make and what a useful result would show. |
-| A fix or test | Open a pull request and link a related Issue if one exists. |
+| A fix or test | Fork the repository, commit your changes on a branch and open a PR against `main`. Link a related Issue if one exists. |
 
 If an Issue already describes your problem, add a **counterexample** to that thread. For instance, keep the clock fixed and change just one input edge. When a fix is available, rerun both cases and comment with the commit and the two outcomes. A 👍 on a matching Issue also helps us see which checks matter to you.
 
@@ -56,9 +77,30 @@ Only submit contributions you are authorized to offer under the [Apache License 
 | --- | --- |
 | 可以复现的误判或漏检 | 选 **DFT case / 复现问题**。给出最小输入、命令、预期结果和实际差异。 |
 | 想补充的检查、缺少的流程或看不懂的文档 | 选 **Workflow idea / 改进建议**。说明你需要做什么判断，希望看到什么结果。 |
-| 已写好的修复或测试 | 可以直接提交 PR。如果有相关 Issue，请附上链接。 |
+| 已写好的修复或测试 | Fork 仓库，在新分支上提交改动，向 `main` 发起 PR。如果有相关 Issue，请附上链接。 |
 
 已有相同 Issue 时，可以在原帖里补一个**反例**。比如保持时钟不变，只移动一个输入信号的跳变沿。修复后再跑两组案例，回复提交号和两组结果。没有新案例时，也可以在相关 Issue 下点 👍，让维护者了解大家最需要哪些检查。
+
+### 参与代码评审
+
+有 GitHub 账号就可以参与[公开 PR 的评审](https://github.com/AaronGrity/DFT-Harness/pulls)。无需先提交代码、加入团队或安装商业 EDA 工具。
+
+1. 看看作者最想请人核对什么，挑一个熟悉的问题即可。暂时没有 PR 时，可以先读 [C4 回归测试](harness/tests/console/test_light_facts.py#L40-L51)，发现漏掉的情况就[提交一个合成反例](https://github.com/AaronGrity/DFT-Harness/issues/new?template=01-dft-case.yml)。
+2. 打开 **Files changed**，对照测试或自己构造的反例检查改动。如果要运行贡献者的代码，请使用没有凭据和设计资料的隔离环境。
+3. 在相关行留言，写清核对了什么、观察到什么、还有哪些情况没验证。如果评论处于待提交状态，请选 **Comment** 并提交评审，作者才能看到。
+
+> 我看了 C4 的计数。最大的两组共享一个端点，去重后覆盖 4 个端点中的 3 个，75% 算对了。能否再补一组完全不重叠的输入？这次只读了代码。
+
+| 你熟悉的方向 | 可以先看一个问题 |
+| --- | --- |
+| [ATPG](harness/tests/console/test_light_prompt.py#L643-L652) | 查询 transition 时，会不会误报 stuck-at 的覆盖率？ |
+| [波形](harness/tests/console/test_console_wave.py) | 两个采样沿之间的短脉冲能否显示？ |
+| [流程规划](harness/tests/flow/test_flow_spec.py) | 如果另一项功能依赖已明确排除的步骤，规划器会怎样处理？ |
+| [Agent 接入](harness/tests/advice/test_host_setup.py) | 回答会不会混入当前工程范围之外的证据？ |
+
+**愿意长期参与？** 可以[按方向报名](https://github.com/AaronGrity/DFT-Harness/issues/new?template=03-reviewer.yml)。报名 Issue 公开可见，请在标题中保留 `[Reviewer]`。维护者可以[查找仍在报名的志愿者](https://github.com/AaronGrity/DFT-Harness/issues?q=is%3Aissue+is%3Aopen+in%3Atitle+%22%5BReviewer%5D%22)，在相关 PR 里提及一位合适的人，并说明想请对方核对什么。忙时可以跳过，关闭自己的报名 Issue 即可停止接收新的点名邀请。
+
+代码合并由维护者负责。报名不授予仓库写权限，代码评审也不代表工程流片签核。
 
 ### 把一次反馈变成回归测试
 

@@ -16,7 +16,7 @@ A [synthetic C27 report](harness/integrations/wave-mcp/reset/synthetic.log#L5-L1
 
 **Yes, in the overlap trace.** Reset rises at 1045 ps and Q falls 8 ps later. The control trace shows no pulse in the same window. The DRC stays open for review.
 
-> If this helped, **★ Star DFT Harness** on GitHub. [Share a case we missed](CONTRIBUTING.md#share-a-case) and help turn it into a regression test.
+> If this helped, **★ Star DFT Harness** on GitHub. [Share a case we missed](CONTRIBUTING.md#share-a-case) or [review a pull request](CONTRIBUTING.md#review-a-pull-request).
 
 ## Quick start
 
@@ -114,6 +114,8 @@ Run `./dft doctor` to inspect the installation and `make test-smoke` for offline
 [Build and upgrade](docs/development.md) · [Code map](ARCHITECTURE.md) · [Terminology](GLOSSARY.md) · [Validation scope](harness/VALIDATION.md)
 
 ## Help improve the next release
+
+**Join us as a reviewer.** Pick an [open pull request](https://github.com/AaronGrity/DFT-Harness/pulls) and check one claim you know well. Did the fix catch the reset pulse and leave the control trace unchanged? A comment in English or Chinese is enough. See [how to review](CONTRIBUTING.md#review-a-pull-request) or [volunteer for future reviews](https://github.com/AaronGrity/DFT-Harness/issues/new?template=03-reviewer.yml).
 
 Found a log format we misread, a missed waveform transition or a missing flow dependency? [Share a synthetic case](CONTRIBUTING.md#share-a-case) in English or Chinese. If someone has already reported it, add a counterexample or try the fix and report the result. Sharing internal changes is voluntary.
 

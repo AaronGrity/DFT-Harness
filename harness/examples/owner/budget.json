@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "origin": "exercise",
+  "project_id": "budget-example",
+  "snapshot": "A0",
+  "limits": {"time_ns": 4500000, "peak_mw": 420, "pins": 12, "channels": 8, "area_um2": 9000},
+  "candidates": [
+    {
+      "id": "A", "source": "示例排程 A，计入捕获、最后卸载和模式切换",
+      "pins": 8, "channels": 4, "area_um2": 7600, "routing_review": true, "coverage_review": true,
+      "segments": [
+        {"id": "patterns", "repeat": 200, "cycles": 400, "hz": 20000000, "overhead_ns": 200000, "peak_mw": 325}
+      ]
+    },
+    {
+      "id": "B", "source": "示例排程 B，单条链更短，等覆盖图样数上升",
+      "pins": 10, "channels": 6, "area_um2": 8650, "routing_review": true, "coverage_review": true,
+      "segments": [
+        {"id": "patterns", "repeat": 400, "cycles": 220, "hz": 20000000, "overhead_ns": 110000, "peak_mw": 391}
+      ]
+    }
+  ]
+}

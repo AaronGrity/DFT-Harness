@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "project_id": "flat",
+  "version": 1,
+  "expires_at": 0,
+  "site": {
+    "mcp": {
+      "recipient": "stdio",
+      "purpose": "query",
+      "model": "",
+      "fields": [
+        "dft_trace_x.observation",
+        "dft_trace_x.disposition",
+        "dft_trace_x.origin",
+        "dft_trace_x.window_ps",
+        "dft_trace_x.x_onset_ps",
+        "dft_trace_x.first_observed_x_ps",
+        "dft_trace_x.x_end_ps",
+        "dft_trace_x.x_at_rising_edges_ps",
+        "dft_trace_x.clock_has_unknown",
+        "dft_trace_x.readers_agree",
+        "dft_trace_x.candidate_count",
+        "dft_trace_x.masked_count",
+        "dft_trace_x.opened_at_ps",
+        "dft_trace_x.candidates.evidence_id",
+        "dft_trace_x.candidates.kind",
+        "dft_trace_x.candidates.level",
+        "dft_trace_x.candidates.observed_since_ps",
+        "dft_trace_x.candidates.onset_ps"
+      ]
+    }
+  },
+  "project": {
+    "mcp": {
+      "recipient": "stdio",
+      "purpose": "query",
+      "model": "",
+      "fields": [
+        "dft_trace_x.observation",
+        "dft_trace_x.disposition",
+        "dft_trace_x.origin",
+        "dft_trace_x.window_ps",
+        "dft_trace_x.x_onset_ps",
+        "dft_trace_x.first_observed_x_ps",
+        "dft_trace_x.x_end_ps",
+        "dft_trace_x.x_at_rising_edges_ps",
+        "dft_trace_x.clock_has_unknown",
+        "dft_trace_x.readers_agree",
+        "dft_trace_x.candidate_count",
+        "dft_trace_x.masked_count",
+        "dft_trace_x.opened_at_ps",
+        "dft_trace_x.candidates.evidence_id",
+        "dft_trace_x.candidates.kind",
+        "dft_trace_x.candidates.level",
+        "dft_trace_x.candidates.observed_since_ps",
+        "dft_trace_x.candidates.onset_ps"
+      ]
+    }
+  }
+}

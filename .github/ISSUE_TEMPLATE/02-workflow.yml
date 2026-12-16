@@ -1,0 +1,30 @@
+name: Workflow idea / 改进建议
+description: Suggest a DFT check, workflow or documentation change. 提议增加检查、改进流程或修正文档。
+body:
+  - type: markdown
+    attributes:
+      value: |
+        English or 中文 is welcome. Describe the task using invented names and numbers.
+        Use only information you can share publicly. 请使用虚构的名称和数字，只提供有权公开的内容。
+  - type: textarea
+    id: decision
+    attributes:
+      label: Engineering task / 工程任务
+      description: Where do you get stuck and what decision are you trying to make? 现在卡在哪一步？你想做什么判断？
+      placeholder: |
+        A core appears twice in the design. I need to compare the two retarget runs.
+        同一个核在设计里例化了两次，我想对照两次重定向结果。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Useful result / 期望结果
+      description: Give one case the new check should handle. What should it do when evidence is missing? 举一个例子，说明证据充分或不足时工具应如何处理。
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Synthetic example / 合成示例
+      description: Optional. A tiny input, a counterexample or a link to an existing test helps. 可选填最小输入、反例或仓库内的测试链接。

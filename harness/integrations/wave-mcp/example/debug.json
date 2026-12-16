@@ -1,0 +1,106 @@
+{
+  "stage_design": "pulse_demo",
+  "design": "pulse_demo",
+  "mode": null,
+  "atpg_mode": null,
+  "scan_mode": "demo_edt",
+  "clocks": [],
+  "fault_model": null,
+  "faults": {},
+  "source_lines": {
+    "design": 2,
+    "stage_design": 2,
+    "scan_mode": 3,
+    "checked_drc": 4,
+    "normal_exit": 8
+  },
+  "fault_classes": {},
+  "fault_subclasses": {},
+  "normal_exit": true,
+  "dc_exit": false,
+  "checked_drc": true,
+  "warning_count": 2,
+  "miscompares": [],
+  "compare_summary": false,
+  "log_status": "NO_ERROR_DETECTED",
+  "exit": 0,
+  "tessent": null,
+  "tool_event_lines": {},
+  "dc_unresolved_reports": 0,
+  "filtered_exports": [],
+  "sampled_export": false,
+  "timing_slack": {},
+  "simulations": [],
+  "dc_last_optimization_sample": null,
+  "started": [],
+  "tests": [],
+  "scan_chains": {},
+  "scan_trace": {},
+  "fast_capture": null,
+  "fault_analysis": {},
+  "atpg_test_patterns": null,
+  "simulated_scan_patterns": [],
+  "saved_chain_patterns": [],
+  "simulated_chain_patterns": [],
+  "coverage_pct": {},
+  "warning_rules": {
+    "C27": 1
+  },
+  "other_rule_reports": {},
+  "rule_events": [
+    {
+      "rule": "C27",
+      "occurrences": 1,
+      "line": 5,
+      "mode": "demo_edt",
+      "warning": true
+    }
+  ],
+  "potential_glitches": [
+    {
+      "line": 7,
+      "mode": "demo_edt",
+      "pin": "/gate/Y",
+      "port": "reset",
+      "affected_elements": 2
+    }
+  ],
+  "ignored_drc": [],
+  "error_count": 0,
+  "first_errors": [],
+  "checks": [
+    "定位首条规则及对应对象。核对 context、时钟、测试使能和约束，避免直接增加 ignore。",
+    "在相同模式下执行 report_drc_rules C27 -verbose，追踪置位或复位端的潜在毛刺。不同模式的告警次数不代表独立故障数。"
+  ],
+  "pattern_debug": {
+    "first": null,
+    "first_bound": false,
+    "reported": 0,
+    "truncated": false,
+    "events": []
+  },
+  "log_sha256": "bbadbaad95575043f46a9a8a4c2462dd28158f958675a0a92c808f54a58a336d",
+  "drc_findings": [
+    {
+      "id": "C27@7",
+      "rule": "C27",
+      "line": 7,
+      "design": "pulse_demo",
+      "mode": "demo_edt",
+      "check_line": 4,
+      "disposition": "OPEN",
+      "next_check": "逐个核对报告中的置复位负载、路径极性和控制条件，同窗检查告警点、寄存器控制端、Q 和时钟。",
+      "pin": "/gate/Y",
+      "port": "reset",
+      "design_epoch": 1,
+      "affected_elements": 2,
+      "loads": [],
+      "reported_drivers": [],
+      "driver_count": null,
+      "complete": false
+    }
+  ],
+  "drc_truncated": false,
+  "drc_groups": [],
+  "c27_comparison": null
+}

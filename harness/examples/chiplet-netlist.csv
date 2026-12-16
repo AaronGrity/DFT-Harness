@@ -1,0 +1,3 @@
+configuration,from_instance,from,to_instance,to,direction,group
+full,pkg/cpu,A[0],pkg/io,B[0],forward,data
+full,pkg/cpu,A[1],pkg/io,B[1],forward,data

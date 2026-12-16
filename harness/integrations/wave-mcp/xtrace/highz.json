@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "project_id": "flat",
+  "origin": "synthetic",
+  "design": "chip",
+  "mode": "shift",
+  "dut": "tb.dut",
+  "target": "/scan_out",
+  "clock": "/clk",
+  "start_ps": 50,
+  "end_ps": 1000,
+  "netlist_sha256": "d33a1c32feaf2ef42af5906bc07a43378c11b2ff1d178c7ac8a4ad002ca5e7e1",
+  "library_sha256": [],
+  "wave_sha256": "ca6642243f8a5133ca8c5c1a69def723d62920404ed210a2b4f6e26217181bc7"
+}

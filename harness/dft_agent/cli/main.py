@@ -1,0 +1,230 @@
+"""Tessent DFT assistant. Only ask, suggest, benchmark and owner decision agent can call a model with --send."""
+
+import json
+import os
+import platform
+import shutil
+import sys
+
+from dft_agent.cli.arguments import parser
+from dft_agent.core.resources import HOME
+from dft_agent.diagnostics.logs import read_log
+from dft_agent.project.engineering import rtl_drc
+
+
+def run(args):
+    action = args.action
+    if action == "wave-record":
+        from dft_agent.eda.questa import publish
+
+        return publish(args)
+    if action in ("ui", "tui", "gui"):
+        from dft_agent.cli import console as console_cli
+
+        return console_cli.run(args)
+    if action == "connect":
+        from dft_agent.cli import connect
+
+        return connect.run(args)
+    if action == "mcp-example":
+        from dft_agent.mcp.hosts import serve_example
+
+        return serve_example()
+    if action in ("mcp", "query"):
+        from dft_agent.mcp.startup import dispatch
+
+        return dispatch(args)
+    if action == "workbench":
+        from dft_agent.cli import export as workbench
+
+        return workbench.run(args)
+    if action == "recommend":
+        from dft_agent.cli import recommend
+
+        return recommend.run(args)
+    if action == "owner":
+        from dft_agent.cli.owner import command
+
+        return command(args)
+    if action == "experience":
+        from dft_agent.advice.experience import command
+
+        return command(args)
+    if action == "propose":
+        from dft_agent.advice import changes
+        from dft_agent.checks import freeze
+
+        return changes.propose(freeze.load(args.advice), freeze.load(args.plan))
+    if action in ("approve", "run", "trial", "export", "resume", "status", "cancel"):
+        from dft_agent.cli.supervise import execute
+
+        return execute(args)
+    if (
+        action == "verify"
+        and not args.directory.exists()
+        and not args.project
+        and len(args.directory.parts) == 1
+        and HOME.is_file()
+    ):
+        from dft_agent.cli.supervise import execute
+
+        return execute(args)
+    if action == "qualify":
+        from dft_agent.runs.qualification import matrix
+
+        return matrix(
+            [dict(schema=1, directory=str(p)) for p in args.records.iterdir() if p.is_dir()], args.release
+        )
+    if action in ("architect", "flow"):
+        from dft_agent.cli.flow import command
+
+        return command(args)
+    if action == "init":
+        from dft_agent.cli.project import initialize
+
+        return initialize(args)
+    if action == "doctor":
+        from dft_agent.runs.qualification import installed_engine, pair
+
+        try:
+            versions = pair(installed_engine())
+        except (OSError, ValueError, KeyError, TypeError):
+            versions = None
+        return dict(
+            platform=platform.system(),
+            machine=platform.machine(),
+            versions=versions,
+            pair_compatible=bool(versions),
+            worker_available=os.access("/usr/bin/python3.9", os.X_OK),
+            python=sys.version.split()[0],
+            python_supported=sys.version_info >= (3, 9),
+            executables={
+                name: shutil.which(name) is not None
+                for name in ("tessent", "lc_shell", "dc_shell", "vlib", "vlog", "vsim", "csh", "pdftotext")
+            },
+            api_configured=bool(os.getenv("DFT_API_URL") and os.getenv("DFT_API_MODEL")),
+            api_key_present=bool(os.getenv("DFT_API_KEY")),
+            live_checks=False,
+        )
+    if action == "guide":
+        from dft_agent.core.resources import ASSETS
+
+        return (ASSETS / "QUICKSTART.md").read_text(encoding="utf-8")
+    if action == "export-profile":
+        from dft_agent.core.resources import ASSETS
+
+        return json.loads((ASSETS / "profiles" / "ssn.json").read_text())
+    if action == "diagnose-pattern":
+        from dft_agent.wave.pattern_trace import diagnose
+
+        return diagnose(args, args.case, read_log(args.log, verbose=True))
+    if action == "trace-x":
+        from dft_agent.wave.xtrace import inspect_x
+
+        return inspect_x(args, args.case)
+    if action == "debug":
+        result = read_log(args.log, verbose=True)
+        if args.case or args.netlist or args.library or args.wave:
+            from dft_agent.wave.c27_trace import investigate
+
+            result["investigation"] = investigate(args, result)
+        return result
+    if action == "lookup":
+        from dft_agent.advice.reference import lookup
+
+        if not 0 < len(args.question) <= 600:
+            raise ValueError("invalid tool or arguments")
+        return lookup(args.question, args.docs)
+    if action == "rtl-drc":
+        return rtl_drc(json.loads(args.spec.read_text()))
+    if action == "verify":
+        from dft_agent.runs.history import read_run
+
+        return read_run(args.directory, args.project)
+    if action in ("benchmark", "ask", "suggest"):
+        from dft_agent.cli.advice import command
+
+        return command(args)
+    if action in ("plan", "review", "draft"):
+        from dft_agent.cli.project import command
+
+        return command(args)
+    raise ValueError("unsupported action")
+
+
+def main():
+    from dft_agent.cli import console as console_cli
+
+    argv = console_cli.normalize(sys.argv[1:])
+    cli = parser()
+    if argv[0] in console_cli.ACTIONS:
+        cli.console_help = argv[0]
+    args = cli.parse_args(argv)
+    try:
+        if args.action == "focus":
+            from dft_agent.eda.bridge import bridge
+
+            return bridge(args)
+        result = run(args)
+        if args.action == "flow" and args.operation == "audit":
+            from dft_agent.audit.jobs import render
+
+            if args.format == "text":
+                print(render(result), end="")
+            else:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            return {"FAIL": 1, "INCOMPLETE": 2, "REVIEW": 0}[result["status"]]
+        if isinstance(result, str):
+            print(result, end="")
+        elif result is not None:
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        if args.action in ("trace-x", "diagnose-pattern") and result["observation"] == "INCONCLUSIVE":
+            return 2
+        if args.action in ("run", "verify", "debug"):
+            states = [s["status"] for s in result.get("stages", [])] + [result.get("log_status")]
+            if "FAIL" in states:
+                return 1
+            if (
+                None in states[:-1]
+                or "BLOCKED" in states
+                or "INCOMPLETE" in states
+                or result.get("unrecorded_log")
+                or result.get("request", {}).get("complete") is False
+                or result.get("investigation", {}).get("status") == "INCONCLUSIVE"
+            ):
+                return 2
+    except KeyboardInterrupt:
+        if args.action in console_cli.ACTIONS:
+            return 130
+        raise
+    except Exception as err:
+        if args.action in console_cli.ACTIONS:
+            from dft_agent.console.messages import problem
+
+            print("DFT · " + problem(err), file=sys.stderr)
+            return 1
+        if args.action in (
+            "owner",
+            "recommend",
+            "workbench",
+            "connect",
+            "mcp-example",
+            "init",
+            "architect",
+            "flow",
+            "wave-record",
+        ):
+            from dft_agent.core.errors import error_message
+
+            print(
+                json.dumps(dict(error=error_message(err, args.action)), ensure_ascii=False), file=sys.stderr
+            )
+            return 1
+        if args.action in ("experience", "suggest", "ask", "benchmark", "mcp", "query"):
+            print('{"error":"request failed or disclosure not authorized"}', file=sys.stderr)
+            return 1
+        if not isinstance(err, (ValueError, OSError, KeyError, TypeError)):
+            raise
+        print(json.dumps(dict(error=str(err)), ensure_ascii=False), file=sys.stderr)
+        return 1
+    return 0

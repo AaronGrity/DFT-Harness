@@ -1,0 +1,14 @@
+# Only source, docs and synthetic test inputs are versioned.
+/console/
+/runtime/
+/releases/
+/exports/
+/build/
+/supervisor/target/
+/harness/dist/
+__pycache__/
+*.py[cod]
+.ruff_cache/
+.pytest_cache/
+.venv/
+.env

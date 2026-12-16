@@ -1,0 +1,29 @@
+#!/bin/sh
+# Resolve only this launcher's own installation. Preserve the caller's work directory.
+set -eu
+launcher=$(readlink -f -- "$0") || exit 1
+home=$(dirname -- "$launcher")
+if [ -n "${DFT_PYTHON:-}" ]; then
+    python=$DFT_PYTHON
+elif [ -x "$home/runtime/env/bin/python" ]; then
+    python=$home/runtime/env/bin/python
+else
+    python=$(command -v python3.9 || command -v python3 || true)
+fi
+if [ -z "$python" ]; then
+    printf '%s\n' '需要 Python 3.9 或更高版本。可用 DFT_PYTHON 指定解释器。' >&2
+    exit 1
+fi
+# Only a standalone distribution may load a loose dft.pyz beside the launcher.
+# A checkout uses its own installed console or its source tree.
+if [ -f "$home/dft.pyz" ] && [ ! -f "$home/harness/agent.py" ]; then
+    exec "$python" -IB "$home/dft.pyz" "$@"
+fi
+if [ -d "$home/console" ]; then
+    if [ ! -f "$home/console/dft.pyz" ] || [ ! -x "$home/console/dft-supervisor" ]; then
+        printf '%s\n' 'console/ 安装不完整。请核对配套文件，源码入口为 harness/agent.py。' >&2
+        exit 1
+    fi
+    exec "$python" -IB "$home/console/dft.pyz" "$@"
+fi
+exec "$python" -EsB "$home/harness/agent.py" "$@"

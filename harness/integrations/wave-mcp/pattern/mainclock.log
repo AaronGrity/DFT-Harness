@@ -1,0 +1,6 @@
+VCD info: dumpfile mainclock.vcd opened for output.
+340ps: Simulated response 0 pattern 7 cycle 41
+340ps: Expected  response 1 pattern 7 cycle 41
+340ps: Mismatch at pin 0 name so, Simulated 0, Expected 1
+340ps: Mismatch on chain: serial0 at shift cycle: 2
+Number of miscompares = 1

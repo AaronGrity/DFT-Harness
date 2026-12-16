@@ -1,0 +1,179 @@
+{
+  "name": "filter_fabric",
+  "root": "ssn_design",
+  "top": "src/fabric.v",
+  "instances": {
+    "FIR_1": "filter_unit",
+    "FIR_2": "filter_unit",
+    "CTRL_1": "control_unit"
+  },
+  "stages": [
+    {
+      "id": "fir.insert",
+      "design": "filter_unit",
+      "needs": [],
+      "tool": "tessent",
+      "script": "steps/fir.insert.tcl",
+      "sims": 2,
+      "tests": [
+        "SSN"
+      ],
+      "outputs": [
+        "ip/filter.icl"
+      ]
+    },
+    {
+      "id": "fir.dc",
+      "design": "filter_unit",
+      "needs": [
+        "fir.insert"
+      ],
+      "tool": "dc",
+      "script": "steps/fir.dc.tcl",
+      "outputs": [
+        "ip/filter.vg"
+      ]
+    },
+    {
+      "id": "fir.scan",
+      "design": "filter_unit",
+      "needs": [
+        "fir.dc"
+      ],
+      "tool": "tessent",
+      "script": "steps/fir.scan.tcl",
+      "outputs": [
+        "ip/scan.vg"
+      ]
+    },
+    {
+      "id": "fir.icl",
+      "design": "filter_unit",
+      "needs": [
+        "fir.scan"
+      ],
+      "tool": "tessent",
+      "script": "steps/fir.icl.tcl",
+      "sims": 1
+    },
+    {
+      "id": "fir.stuck",
+      "design": "filter_unit",
+      "needs": [
+        "fir.icl"
+      ],
+      "tool": "tessent",
+      "script": "steps/fir.stuck.tcl",
+      "mode": "filter_stuck",
+      "patterns": true,
+      "coverage": true
+    },
+    {
+      "id": "fir.transition",
+      "design": "filter_unit",
+      "needs": [
+        "fir.stuck"
+      ],
+      "tool": "tessent",
+      "script": "steps/fir.transition.tcl",
+      "mode": "filter_transition",
+      "patterns": true,
+      "coverage": true
+    },
+    {
+      "id": "fir.sim",
+      "design": "filter_unit",
+      "needs": [
+        "fir.transition"
+      ],
+      "tool": "questa",
+      "script": "steps/fir.sim.tcl",
+      "sims": 8
+    },
+    {
+      "id": "ctrl.mbist",
+      "design": "control_unit",
+      "needs": [],
+      "tool": "tessent",
+      "script": "steps/ctrl.mbist.tcl",
+      "sims": 1
+    },
+    {
+      "id": "ctrl.insert",
+      "design": "control_unit",
+      "needs": [
+        "ctrl.mbist"
+      ],
+      "tool": "tessent",
+      "script": "steps/ctrl.insert.tcl",
+      "sims": 1
+    },
+    {
+      "id": "ctrl.sim",
+      "design": "control_unit",
+      "needs": [
+        "ctrl.insert"
+      ],
+      "tool": "questa",
+      "script": "steps/ctrl.sim.tcl",
+      "sims": 1
+    },
+    {
+      "id": "top.bscan",
+      "design": "fabric",
+      "needs": [
+        "fir.sim",
+        "ctrl.sim"
+      ],
+      "tool": "tessent",
+      "script": "steps/top.bscan.tcl",
+      "require_drc": true
+    },
+    {
+      "id": "top.insert",
+      "design": "fabric",
+      "needs": [
+        "top.bscan"
+      ],
+      "tool": "tessent",
+      "script": "steps/top.insert.tcl",
+      "require_drc": true
+    },
+    {
+      "id": "top.icl",
+      "design": "fabric",
+      "needs": [
+        "top.insert"
+      ],
+      "tool": "tessent",
+      "script": "steps/top.icl.tcl",
+      "sims": 1
+    },
+    {
+      "id": "top.retarget.fir.stuck",
+      "design": "fabric",
+      "needs": [
+        "top.icl",
+        "fir.stuck"
+      ],
+      "tool": "tessent",
+      "script": "steps/top.retarget.fir.stuck.tcl",
+      "mode": "route_stuck",
+      "patterns": true
+    },
+    {
+      "id": "top.retarget.fir.transition",
+      "design": "fabric",
+      "needs": [
+        "top.icl",
+        "fir.transition"
+      ],
+      "tool": "tessent",
+      "script": "steps/top.retarget.fir.transition.tcl",
+      "mode": "route_transition",
+      "patterns": true
+    }
+  ],
+  "synthetic": true,
+  "notice": "自造流程模板，仅供本地规划和测试。"
+}

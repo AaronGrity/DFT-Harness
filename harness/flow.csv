@@ -1,0 +1,13 @@
+id,design,view,task,mode,sims
+01,hub,first,insert,,2
+02,hub,second,insert,,6
+03,hub,gate,synthesis,,0
+04,hub,gate,scan,,0
+05,hub,gate,atpg,hub_internal,3
+06,leaf,first,insert,,2
+07,leaf,gate,scan,,0
+08,leaf,gate,atpg,leaf_internal,3
+09,tower,rtl,icl,,2
+10,tower,gate,writeback,,2
+11,tower,gate,retarget,,0
+12,tower,gate,verify,path_test,12

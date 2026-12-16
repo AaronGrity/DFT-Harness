@@ -1,0 +1,50 @@
+$date
+	Mon Dec 14 15:28:31 2026
+$end
+$version
+	Icarus Verilog
+$end
+$timescale
+	1ps
+$end
+$scope module select_tb $end
+$var wire 1 ! scan_out $end
+$var reg 1 " bypass $end
+$var reg 1 # clk $end
+$var reg 1 $ sel $end
+$scope module dut $end
+$var wire 1 " bypass $end
+$var wire 1 # clk $end
+$var wire 1 ! scan_out $end
+$var wire 1 $ sel $end
+$var wire 1 % from_cell $end
+$var wire 1 & chosen $end
+$scope module u_state $end
+$var wire 1 # CK $end
+$var reg 1 % Q $end
+$upscope $end
+$upscope $end
+$upscope $end
+$enddefinitions $end
+#0
+$dumpvars
+0&
+x%
+0$
+0#
+0"
+1!
+$end
+#200
+x!
+x&
+x"
+1$
+#400
+1!
+0&
+0%
+1#
+#500
+0#
+#501

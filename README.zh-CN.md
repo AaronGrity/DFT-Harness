@@ -1,0 +1,126 @@
+# DFT Harness
+
+[English](README.md) · [快速上手](#快速上手) · [搭建流程](#从需求搭建-dft-流程) · [CLI 与 GUI](harness/CONSOLE.md) · [MCP 与 Skills](#接入已有-agent) · [架构](ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md#参与改进)
+
+**面向芯片可测性设计（DFT）的 AI Agent Harness，支持 Siemens Tessent。** 通过 SSH 搭建测试流程，从 DRC 告警定位到日志原文，按故障模型核对 ATPG 覆盖率。
+
+**本地检查无需大模型或 API 密钥。** Codex 和 Pi 可通过只读 MCP 服务查询团队批准披露的证据。也可[接入内网 Qwen](harness/HOSTS.md)。
+
+随附的示例工程、日志和波形均由本项目自行构造。用自己的设计时，请通过 `-p` 指定工程描述。[查看示例来源与复验步骤](docs/development.md#示例来源与复验)。
+
+## 时钟沿之间的 120 ps 脉冲
+
+一份[合成的 C27 报告](harness/integrations/wave-mcp/reset/synthetic.log#L5-L12)提示 `/gate/Y` 可能产生毛刺。两个时钟上升沿的读数都是 `1`，复位脚上真的出现了脉冲吗？
+
+![C27 重叠激励波形。两个时钟上升沿之间出现了 120 ps 的低脉冲，复位脚在 1045 ps 拉高，Q 在 1053 ps 拉低。](docs/assets/c27-reset.svg)
+
+**重叠组确实出现了脉冲。** 1045 ps 时复位脚拉高，8 ps 后 Q 拉低。对照组在同一窗口内没有观察到脉冲。这条 DRC 仍需工程师复核。
+
+> 如果这个案例对你有用，欢迎点个 **★ Star**，或[分享我们漏掉的场景](CONTRIBUTING.md#参与改进)，一起补上回归测试。
+
+## 快速上手
+
+在仓库根目录运行以下命令。只需 **Linux 和 Python 3.9+** 标准库。案例使用自带的合成数据，无需 EDA 许可或真实工程。
+
+```sh
+demo=harness/integrations/wave-mcp
+./dft --plain -q C27 \
+  --log "$demo/reset/synthetic.log"
+
+./dft --plain --example flat \
+  --view wave --select drc-overlap
+./dft --plain --example flat \
+  --view wave --select drc-control
+```
+
+`--log` 命令分析日志。两条 `--example` 命令回放[同一测试平台](harness/integrations/wave-mcp/reset/tb.sv)在两种输入时序下的已记录结果。
+
+| 激励 | `/right/state/` 的复位脚 | 1200 ps 时的 Q |
+| --- | --- | --- |
+| [重叠组](harness/integrations/wave-mcp/reset/overlap.vcd) | 1045 ps 拉高，1165 ps 拉低 | `0` |
+| [对照组](harness/integrations/wave-mcp/reset/control.vcd) | 观察窗口内未见脉冲 | `1` |
+
+要分析原始 VCD 或 FST，请按[波形调试指南](harness/integrations/wave-mcp/DEBUG.md)准备读取器和输入。
+
+## DFT Harness 能帮你核对什么
+
+以下场景来自合成回归测试，点击问题即可查看对应的测试代码。
+
+| 工程问题 | DFT Harness 如何核对 |
+| --- | --- |
+| [5 条 C4 违规就是 5 个端点吗？](harness/tests/console/test_light_facts.py#L40-L51) | 按源端分组并去重后剩 4 个端点。最大的两组共享 1 个端点，合计关联其中 3 个。 |
+| [94.25% 是 transition 覆盖率吗？](harness/tests/console/test_light_prompt.py#L643-L652) | 交互问答识别到报告属于 stuck-at。问 transition 时不引用这个数字，切回 stuck-at 才给出读数。 |
+| [重定向为什么选错了实例？](harness/tests/advice/test_host_setup.py#L199-L240) | MCP 示例返回证据 `E1`。[路径选择值](harness/examples/tam.json#L16-L27)预期为 `2`，实际读到 `1`，可以先核对访问路径。 |
+
+覆盖率示例使用交互式 `dft`。`--plain` 展示报告摘要。比较已索引作业的覆盖率之前，请先[核对阶段和分母](harness/CONSOLE.md)。
+
+## 从需求搭建 DFT 流程
+
+给出顶层模块、输入阶段、测试功能和故障模型。以下命令会在仓库外新建一个复核目录。
+
+```sh
+review="$(mktemp -d)/review"
+./dft flow build --top soc_top \
+  --input rtl \
+  --features mbist,edt,occ \
+  --faults stuck,transition \
+  --out "$review"
+./dft flow check "$review" \
+  --format json
+```
+
+打开复核目录里的 `reports/architecture.md`。这组需求会生成 **13 个阶段**。报告会标出按规则补入、需要你确认的 IJTAG、Scan 和 ATPG，列出缺少的时钟和库，并为 stuck-at 和 transition 分别安排 ATPG 与仿真。
+
+`intact: true` 表示生成的文件与清单一致。此时仍是 `executable: false`、`signoff_granted: false`。准备作业前，先[核对工程输入和阶段交接](harness/FLOW.md)。
+
+## 在自己的工程里使用
+
+在仓库根目录执行一次 `export PATH="$PWD:$PATH"`，再进入任意设计目录运行 `dft`。输入 `/quit` 退出。默认从当前目录开始，只有显式选择时才加载示例。
+
+| 任务与指南 | 命令示例，请换成自己的路径 |
+| --- | --- |
+| [排查时钟违规](harness/CONSOLE.md) | `dft --log logs/scan.log -q C4` |
+| [查看工程拓扑和阶段](harness/CONSOLE.md) | `dft gui -p dft.project.json` |
+| [把一次运行与计划对照](harness/FLOW.md) | `dft -p dft.project.json --index run.json` |
+| [追踪 X 传播](harness/integrations/wave-mcp/XTRACE.md) | `dft trace-x --help` |
+| [排查图样错配](harness/integrations/wave-mcp/PATTERN.md) | `dft diagnose-pattern --help` |
+| [准备核级交付材料](harness/OWNER.md) | `dft owner --help` |
+
+工程模型覆盖单片、层次化 SoC、2.5D Chiplet 和 3D 堆叠。原生 GUI 需要 Tk 和显示环境。已登记的 Tessent Visualizer 和 Questa SIM Wave 会话可以分别定位受支持的电路和波形对象，详见[适用版本与范围](harness/EDA.md)。
+
+## 接入已有 Agent
+
+`dft connect` 会在新目录中生成 Codex、Pi 配置和配套的 [DFT Skill](harness/skills/tessent-dft-assistant/SKILL.md)。在仓库根目录可以先用合成的测试访问机制（TAM）案例试用。
+
+```sh
+host_dir="$(mktemp -d)/dft-host"
+./dft connect --example \
+  --out "$host_dir"
+printf '%s\n' "$host_dir"
+```
+
+启用前先检查生成的 `.codex/config.toml` 和 `.pi/mcp.json`。按[接入指南](harness/HOSTS.md)配置好宿主后，可以这样问。
+
+> 请用 `dft_recommend` 查一下 TAM 的 `FIR_2` 为什么无法重定向，给出证据编号和第一项检查。
+
+预期结果指向路径 `p2` 的证据 `E1`。先检查选择寄存器是否正确更新，再查核内图样。
+
+接入真实工程时，需要指定工程描述和已批准的披露策略。MCP 服务只提供允许披露的字段和只读工具。宿主自带工具的权限需要单独核对。
+
+## 构建与验证
+
+运行 `./dft doctor` 查看安装状态，运行 `make test-smoke` 做离线检查。纯源码检出时 `pair_compatible: false` 属于预期，可以直接规划流程和分析日志。构建配套 Rust 监督器后可再检查配对状态。
+
+[构建与升级](docs/development.md) · [按改动找代码](ARCHITECTURE.md#按改动找代码) · [术语](GLOSSARY.md) · [验证边界](harness/VALIDATION.md)
+
+## 一起改进下一个版本
+
+日志解析错了、波形跳变漏了、流程少了一条依赖？欢迎用中文或英文[提交一个合成案例](CONTRIBUTING.md#参与改进)。如果已有相同 Issue，可以补充反例，或试用修复并反馈结果。企业可以自行决定是否分享内部改动。
+
+## 许可证
+
+DFT Harness 采用[可持续使用许可证 1.0](LICENSE)（SUL-1.0），以**源码可用**的方式发布。允许个人、非商业用途，以及企业在自身业务中内部使用和修改。芯片公司可以在内部用它设计和验证要销售的芯片。
+
+向他人提供软件须免费且出于非商业目的。请随附许可证、保留原有声明，并在修改版中显著标明改动。出售修改版、对外提供收费托管服务等用途需另获授权。随附字体和 Rust 依赖的许可见[第三方声明](THIRD_PARTY_NOTICES.txt)。
+
+DFT Harness 是独立项目。商业 EDA 工具和许可由使用方提供。执行作业需要独立批准，工程签核由项目团队负责。

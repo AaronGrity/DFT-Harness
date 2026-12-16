@@ -1,0 +1,129 @@
+{
+  "schema": 1,
+  "origin": "exercise",
+  "baseline": {
+    "project_id": "training",
+    "block": "unit",
+    "snapshot": "R1",
+    "revision": "B1",
+    "inputs": {
+      "mux": "a22c83ae457dd4f9a2e166abe1e7b7d85434e9464080d0010db6917936f49dd2"
+    },
+    "requirements": [
+      {
+        "id": "sa",
+        "kind": "run",
+        "stage": "sa",
+        "owner": "DFT",
+        "domain": "atpg",
+        "scope": {
+          "object": "unit",
+          "mode": "internal",
+          "fault_model": "stuck_at"
+        },
+        "inputs": [
+          "mux"
+        ],
+        "depends": [],
+        "criteria": {
+          "coverage": {
+            "test_coverage.total": 90
+          }
+        }
+      },
+      {
+        "id": "td",
+        "kind": "run",
+        "stage": "td",
+        "owner": "DFT",
+        "domain": "atpg",
+        "scope": {
+          "object": "unit",
+          "mode": "internal",
+          "fault_model": "transition"
+        },
+        "inputs": [
+          "mux"
+        ],
+        "depends": [],
+        "criteria": {
+          "coverage": {
+            "test_coverage.total": 90
+          }
+        }
+      }
+    ],
+    "approvers": [
+      "lead"
+    ],
+    "targets": [
+      {
+        "id": "inst1",
+        "instance": "top/unit1",
+        "configuration": "wafer",
+        "path": "p1",
+        "receiver": "integration"
+      }
+    ]
+  },
+  "confirmation": {
+    "by": "lead",
+    "baseline_sha256": "20f11d706ddb2d0763815bf43bc6e156d0b9fb98863fd1a057514035c531270a"
+  },
+  "records": [
+    {
+      "id": "proof-sa",
+      "requirement": "sa",
+      "baseline_sha256": "20f11d706ddb2d0763815bf43bc6e156d0b9fb98863fd1a057514035c531270a",
+      "scope": {
+        "object": "unit",
+        "mode": "internal",
+        "fault_model": "stuck_at"
+      },
+      "upstream": {},
+      "source": {
+        "kind": "exercise",
+        "run_id": "run-sa",
+        "attempt": 1,
+        "exit": 0,
+        "status": "PASS",
+        "report_sha256": "09667360e7ba7e0bb17604719dcd827e29078089f817cba477d15b60beb0b894",
+        "faults": {
+          "total": 1000
+        },
+        "coverage_pct": {
+          "test_coverage": {
+            "total": 95
+          }
+        }
+      }
+    },
+    {
+      "id": "proof-td",
+      "requirement": "td",
+      "baseline_sha256": "20f11d706ddb2d0763815bf43bc6e156d0b9fb98863fd1a057514035c531270a",
+      "scope": {
+        "object": "unit",
+        "mode": "internal",
+        "fault_model": "transition"
+      },
+      "upstream": {},
+      "source": {
+        "kind": "exercise",
+        "run_id": "run-td",
+        "attempt": 1,
+        "exit": 0,
+        "status": "PASS",
+        "report_sha256": "652f84061986a2e474ed0ddfe7e277fc0302d97030520271394a379f1b92c511",
+        "faults": {
+          "total": 1000
+        },
+        "coverage_pct": {
+          "test_coverage": {
+            "total": 93
+          }
+        }
+      }
+    }
+  ]
+}

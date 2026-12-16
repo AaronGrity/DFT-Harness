@@ -1,0 +1,95 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>DFT 实验室 · 从首错回到捕获沿</title>
+<style>
+:root{font-family:Inter,"Noto Sans CJK SC","Microsoft Yahei",sans-serif;color:#16263a;background:#f4f5f2;--green:#126557;--line:#d9dfdc;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0}main{max-width:1430px;margin:auto;padding:28px 3.6vw 22px}
+header,nav,.row,.legend,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #bdc7c2;padding-bottom:15px;color:#48605d;font:600 12px var(--mono);letter-spacing:1.5px}
+header b{font-size:14px;color:#184c43}header span:last-child{color:#9f4c32}
+h1{font-size:clamp(24px,3vw,35px);margin:0;letter-spacing:-.7px}
+nav{margin:22px 0 14px}select,button{border-radius:7px;border:1px solid var(--line);padding:10px 14px;background:white;font:inherit;color:inherit;cursor:pointer}
+select{font-weight:600;min-width:188px;color:var(--green);margin-left:7px}
+button:hover,button:focus-visible{border-color:#377d70;background:#ebf6ef}
+#summary{margin:0 0 20px;line-height:1.65;color:#3c505e}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);background:white;border:1px solid var(--line);border-radius:12px;margin-bottom:16px;padding:17px 2px}
+.stats div{padding:0 20px;border-right:1px solid var(--line)}.stats div:last-child{border:0}
+small,label,footer,.legend{font-size:13px;color:#596c78}.stats b{font:600 19px var(--mono);display:block;margin-top:7px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,28%);gap:16px}
+article,aside{min-width:0}article{background:#112534;color:#f7fbfd;border-radius:12px;overflow:hidden}
+.row{padding:16px 19px 10px}.row strong{font-size:16px}.row span{color:#b4cad2;font:13px var(--mono)}.row output{font:bold 18px var(--mono);color:#ffdc86}
+.legend{justify-content:flex-start;padding:0 19px 10px;color:#cbdae1;gap:16px}.legend span:first-child{color:#68e3c2}.legend span:nth-child(2){color:#ff9a84}
+.legend label{color:inherit;cursor:pointer}input{accent-color:#51ceb0}
+#chart{display:block;width:100%;min-width:700px;cursor:crosshair;touch-action:pan-x pan-y}
+.scroll{overflow:auto}#tick{width:100%;margin:4px 0 8px;accent-color:#ffdc86}.range{padding:0 20px 14px;font-size:12px;color:#b4c9d5}
+section{border-radius:12px;border:1px solid var(--line);padding:17px;background:white;margin-bottom:13px}
+h2{font-size:16px;margin:0 0 11px}#captures button{width:100%;margin:3px 0;text-align:left;padding:9px 11px;font-size:14px}
+#captures b{font:600 14px var(--mono);color:var(--green)}#captures span{font:600 14px var(--mono);float:right}
+#captures small{display:block;margin-top:5px}#captures button.active{background:#ecf6f0;border-color:#599883}
+#causes button{font:600 13px var(--mono);color:#9a3b2a;background:#fff6f0;padding:7px 8px;border-color:#f0d6c7}
+#causes p,#extra{font-size:14px;line-height:1.65;margin:8px 0}#causes small{line-height:1.65;display:block;margin-bottom:12px}
+#extra{border-top:1px solid var(--line);padding-top:10px;color:#456158}
+footer{padding:15px 0;line-height:1.7}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr;gap:14px}.stats b{font-size:16px}}
+@media(max-width:640px){main{padding:16px 12px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:17px}.stats div{padding:0 12px}.stats div:nth-child(2){border:none}aside{display:block}select{min-width:200px}nav{margin-top:16px}#summary{font-size:14px}header{letter-spacing:0}.row{padding:14px 14px 9px}.legend{padding:0 14px 12px;gap:9px}.row strong{font-size:14px}}
+</style></head><body><main>
+<header><b>▥ &nbsp; DFT &nbsp; / &nbsp; SCAN DEBUG</b><span>本地合成实验 &nbsp; · &nbsp; OPEN</span></header>
+<nav><h1>从首个错配回到捕获沿</h1><label>实验<select id="variant" aria-label="选择实验"></select></label></nav>
+<p id="summary"></p><div class="stats" id="stats"></div>
+<div class="grid"><article>
+<div class="row"><strong>波形对照 &nbsp; <span>15–350 ps</span></strong><output id="now"></output></div>
+<div class="legend"><span>━ 失败波形</span><span>▧ 未知 X</span><label><input type="checkbox" checked id="show"> 虚线显示正常对照</label><span>读数为该时刻转储值</span></div>
+<div class="scroll"><svg id="chart" viewBox="0 0 900 505" role="img" aria-label="时钟、控制、数据和扫描输出波形"></svg></div>
+<div class="range"><input id="tick" type="range" min="15" max="350" step="1" value="340" aria-label="时刻，单位皮秒">点选波形或拖动游标，方向键每次移动 1 ps。窄屏可横向滑动波形。</div>
+</article><aside><section><h2>回溯记录</h2><div id="captures"></div></section><section><h2>候选与反证</h2><div id="causes"></div><div id="extra"></div></section></aside></div>
+<footer><span>每个有效沿读取前 1 ps 的输入，再核对 Q 及延时。结果只覆盖当前转储和声明模型。</span><span>Wave MCP × Wellen &nbsp; · &nbsp; Icarus Verilog</span></footer>
+</main><script>
+const model=@@DATA@@;
+const E=id=>document.getElementById(id),sel=E('variant'),tick=E('tick'),chart=E('chart'),show=E('show');
+const X=t=>158+(t-15)*710/335;
+let cur;
+function held(rows,t){return rows.filter(a=>a[0]<=t).at(-1)[1]}
+function draw(){
+ let t=+tick.value; E('now').textContent=t+' ps';
+ let g='<defs><pattern id="shade" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0" stroke="#f08775" opacity=".45"/></pattern></defs>';
+ function line(x,y,a,b,c,d='',w=1){return '<line x1="'+x+'" x2="'+a+'" y1="'+y+'" y2="'+b+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+d+'"/>'}
+ function text(x,y,s,c,size=12,align='middle'){return '<text font-family="monospace" x="'+x+'" y="'+y+'" text-anchor="'+align+'" fill="'+c+'" font-size="'+size+'">'+s+'</text>'}
+ for(let j=0;j<12;j++){let y=35+j*38;if(j%2===0)g+='<rect x="0" y="'+y+'" width="900" height="38" fill="#183042"/>'}
+ for(let v of [15,50,100,150,200,250,300,350]){
+  g+=line(X(v),31,X(v),491,v%100===0?'#4e6b7a':'#2b4557','3 3')+text(X(v),22,v,'#b4c9d5')
+ }
+ const drawRef=cur.ref&&show.checked;
+ cur.rows.forEach(([label,path,rows],i)=>{
+  let y=54+i*38,actual=held(rows,t),good=held(model.good[i][2],t);
+  g+=text(15,y+4,label,'#dae6ee',13,'start')+text(108,y+4,path,'#8faec3',12,'end')+text(132,y+5,actual.toUpperCase(),actual==='x'?'#ff9a84':(drawRef&&good!==actual?'#ffdc86':'#7ce8cb'),16);
+  function render(data,ref){
+   let last=null, prev=0;
+   data.forEach(([at,v],k)=>{
+    const x=X(at),end=X(data[k+1]?.[0]||350),val=y+(v==='1'?-9:v==='0'?9:0)+(ref?-3:0);
+    const c=ref?'#c7d3f0':v==='x'?'#ff997f':'#67debd',dash=ref?'4 4':'';
+    if(!ref&&v==='x')g+='<rect x="'+x+'" y="'+(y-10)+'" width="'+(end-x)+'" height="20" fill="url(#shade)"/>';
+    if(last!==null)g+=line(x,prev,x,val,c,dash,1.3);
+    g+=line(x,val,end,val,c,dash,ref?1.2:2);last=v;prev=val;
+   });
+  }
+  if(drawRef)render(model.good[i][2],true);render(rows,false);
+ });
+ g+=line(X(t),31,X(t),491,'#ffdc86','',1.6);
+ g+='<circle cx="'+X(t)+'" cy="31" r="4" fill="#ffdc86"/>';
+ chart.innerHTML=g;
+ document.querySelectorAll('button[data-t]').forEach(e=>e.classList.toggle('active',+e.dataset.t===t))
+}
+function jump(t){tick.value=t;draw()}
+function change(){
+ cur=model.cases[sel.value];let f=cur.first;
+ E('summary').textContent=cur.summary;show.disabled=!cur.ref;show.checked=cur.ref;
+ E('stats').innerHTML=[['Pattern / Cycle',f.pattern+' / '+f.cycle],['移位编号 / 单元',f.shift_cycle+' / '+cur.scan_cell],['比较时刻 · 期望 / 实测',f.time_ps+' ps · '+f.expected+' / '+f.actual.toUpperCase()],['当前 SDF 角 / CK 到 Q',cur.timing.corner+' / '+cur.captures[0].delay_ps+' ps']].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('');
+ E('captures').innerHTML='<button data-t="340"><span>340 ps</span><b>SO</b>　比较点<small>日志第 '+f.line+' 行 · '+f.chain+'</small></button>'+cur.captures.map(c=>'<button data-t="'+c.edge_ps+'"><span>'+c.edge_ps+' ps</span><b>'+c.evidence_id+'　'+c.cell+'</b>　'+(c.role==='reset'?'复位':c.role==='se'?'SE 未知':c.selected)+'<small>Q = '+c.level.toUpperCase()+'　'+(c.q_changed?c.q_ps+' ps 跳变':'保持')+(c.reference&&c.edge_ps!==c.reference.edge_ps?'　对照 '+c.reference.edge_ps+' ps':'')+'</small></button>').join('');
+ E('causes').innerHTML=cur.hypotheses.map(h=>'<button data-t="'+(h.onset_ps??h.at_ps)+'">'+h.id+' · '+h.evidence+'　'+h.path+'</button><p>'+h.check+'</p><small>'+h.falsify+'</small>').join('');
+ E('extra').textContent=cur.recheck.status==='POINT_MATCHES'?'复验点匹配，仍需检查完整回归。':cur.first_divergence_ps?'输出首次偏离对照在 '+cur.first_divergence_ps+' ps。':'该档未绑定正常对照。';
+ document.querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>jump(b.dataset.t));jump(f.time_ps)
+}
+for(let [k,v] of Object.entries(model.cases))sel.add(new Option(v.title,k));
+chart.onclick=e=>{let b=chart.getBoundingClientRect();jump(Math.round(15+((e.clientX-b.left)*900/b.width-158)*335/710))};
+sel.onchange=change;tick.oninput=draw;show.onchange=draw;change();
+</script></body></html>

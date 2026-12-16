@@ -1,0 +1,48 @@
+{
+  "schema": 2, "name": "chiplet", "root": ".", "synthetic": true,
+  "notice": "仅供规划，未完成真实 EDA 验证",
+  "top": "pkg", "input": "scanned", "manufacture": "full",
+  "definitions": [
+    {"id": "package", "version": "v1"},
+    {"id": "compute", "version": "v1"},
+    {"id": "io", "version": "v1"}
+  ],
+  "instances": [
+    {"path": "pkg", "definition": "package"},
+    {"path": "pkg/cpu", "definition": "compute"},
+    {"path": "pkg/io", "definition": "io"}
+  ],
+  "sources": [
+    {"schema": 1, "id": "spec", "version": "v1", "ancestors": [], "reviewed": true, "synthetic": true, "path": "chiplet.json"},
+    {"schema": 1, "id": "net", "sha256": "343f7d2ebaaad96c37645f65a33507aef74c27e736dffd2ebb4b7fc146196eed", "version": "v1", "ancestors": [], "reviewed": true, "synthetic": true, "path": "chiplet-netlist.csv"}
+  ],
+  "assembly": {
+    "id": "full", "kind": "2.5D", "source": "spec",
+    "links": [
+      {"schema": 1, "id": "lane0", "configuration": "full", "group": "data", "direction": "forward",
+       "from_instance": "pkg/cpu", "from": "A[0]", "to_instance": "pkg/io", "to": "B[0]",
+       "source": "spec", "version": "v1", "reviewed": true, "ancestors": [], "require_independent": true},
+      {"schema": 1, "id": "lane1", "configuration": "full", "group": "data", "direction": "forward",
+       "from_instance": "pkg/cpu", "from": "A[1]", "to_instance": "pkg/io", "to": "B[1]",
+       "source": "spec", "version": "v1", "reviewed": true, "ancestors": [], "require_independent": true}
+    ]
+  },
+  "capabilities": ["scan", "boundary_scan"],
+  "paths": [
+    {"id": "direct", "instance": "pkg/cpu", "entry": "scan_in", "return": "scan_out", "clock": "scan_clk", "reset": {"reset_n": 1}, "mode": "internal"},
+    {"id": "bus", "instance": "pkg", "entry": "TDI", "return": "TDO", "clock": "TCK", "reset": {"TRST": 1}, "mode": "external", "view": "all_ports",
+     "method":"dual_bonding","enable":true,"configuration":"full",
+     "edges":[{"from":"TDI","to":"pkg/cpu/A[0]"},{"from":"pkg/io/B[0]","to":"TDO"},
+              {"from":"TDI","to":"pkg/cpu/A[1]"},{"from":"pkg/io/B[1]","to":"TDO"}]}
+  ],
+  "observations":{"schema":1,"synthetic":true,"paths":{
+    "direct":{"instance":"pkg/cpu","entry":"scan_in","return":"scan_out","clock":"scan_clk","reset":{"reset_n":1},"mode":"internal"},
+    "bus":{"instance":"pkg","entry":"TDI","return":"TDO","clock":"TCK","reset":{"TRST":1},"mode":"external",
+      "view":"all_ports","enable":true,"configuration":"full",
+      "visible":["pkg/cpu/A[0]","pkg/io/B[0]","pkg/cpu/A[1]","pkg/io/B[1]"]}
+  }},
+  "intent": {"schema": 1, "goals": [
+    {"id": "logic", "kind": "logic", "instance": "pkg/cpu", "path": "direct", "scan_mode": "internal", "atpg_mode": "internal_stuck", "fault_model": "stuck_at"},
+    {"id": "d2d", "kind": "interconnect", "instance": "pkg", "group": "data", "path": "bus", "scan_mode": "external", "atpg_mode": "external_stuck", "fault_model": "stuck_at"}
+  ]}
+}

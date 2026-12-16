@@ -1,0 +1,126 @@
+# DFT Harness
+
+[简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Draft a flow](#draft-a-dft-flow) · [CLI & GUI](harness/CONSOLE.md) · [MCP & Skills](#connect-an-agent) · [Architecture](ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
+
+**An AI agent harness for chip design-for-test (DFT) with Siemens Tessent.** Trace DRC violations to log lines, check ATPG coverage by fault model, and draft flows over SSH.
+
+**Run local checks without a model or API key.** If you use Codex or Pi, the read-only MCP server lets your agent query evidence your team approves. The [host guide](harness/HOSTS.md) also covers an on-premises Qwen endpoint.
+
+All bundled examples, logs and waveforms are synthetic. They come from fixtures and small testbenches written for this repository. [Reproduce the examples](docs/development.md#示例来源与复验).
+
+## A 120 ps reset pulse that edge sampling missed
+
+A [synthetic C27 report](harness/integrations/wave-mcp/reset/synthetic.log#L5-L12) flags a possible glitch on `/gate/Y`. The signal reads `1` at both rising clock edges. Did a pulse reach the register?
+
+![C27 overlap trace. The source drops for 120 ps between rising clock edges. Reset rises at 1045 ps and Q falls at 1053 ps.](docs/assets/c27-reset.svg)
+
+**Yes, in the overlap trace.** Reset rises at 1045 ps and Q falls 8 ps later. The control trace shows no pulse in the same window. The DRC stays open for review.
+
+> If this helped, **★ Star DFT Harness** on GitHub. [Share a case we missed](CONTRIBUTING.md#share-a-case) and help turn it into a regression test.
+
+## Quick start
+
+Run these commands from the repository root on **Linux with Python 3.9+**. The demo uses the standard library and bundled synthetic data. No EDA license or design files are needed. The interactive prompts and most guides are in Simplified Chinese.
+
+```sh
+demo=harness/integrations/wave-mcp
+./dft --plain -q C27 \
+  --log "$demo/reset/synthetic.log"
+
+./dft --plain --example flat \
+  --view wave --select drc-overlap
+./dft --plain --example flat \
+  --view wave --select drc-control
+```
+
+The `--log` command reads the report. The two `--example` commands replay recorded observations from the same [testbench](harness/integrations/wave-mcp/reset/tb.sv) with different input timing.
+
+| Trace | Reset pin (`/right/state/`) | Q at 1200 ps |
+| --- | --- | --- |
+| [Overlap](harness/integrations/wave-mcp/reset/overlap.vcd) | High from 1045 to 1165 ps | `0` |
+| [Control](harness/integrations/wave-mcp/reset/control.vcd) | No pulse in the observed window | `1` |
+
+To analyze raw VCD or FST files, follow the [waveform guide](harness/integrations/wave-mcp/DEBUG.md).
+
+## What the harness checks
+
+Each question links to a synthetic regression test you can run locally.
+
+| Engineering question | What DFT Harness does |
+| --- | --- |
+| [Do five C4 violations mean five endpoints?](harness/tests/console/test_light_facts.py#L40-L51) | Groups findings by source and counts four distinct endpoints. The two largest groups share one endpoint and together reach three of the four. |
+| [Is 94.25% the transition coverage?](harness/tests/console/test_light_prompt.py#L643-L652) | The interactive prompt sees a stuck-at report. It withholds the number for a transition query and returns it for stuck-at. |
+| [Why did retargeting select the wrong instance?](harness/tests/advice/test_host_setup.py#L199-L240) | The MCP example points to evidence `E1`. The [path selector](harness/examples/tam.json#L16-L27) should be `2` but reads `1`. Start by checking the access path. |
+
+The ATPG example uses interactive `dft`. The `--plain` view summarizes the report. For an indexed run, [check the stage and coverage denominator](harness/CONSOLE.md) before comparing results.
+
+## Draft a DFT flow
+
+Start with a top module, the input stage, test features and fault models. This example creates a new review directory outside the checkout.
+
+```sh
+review="$(mktemp -d)/review"
+./dft flow build --top soc_top \
+  --input rtl \
+  --features mbist,edt,occ \
+  --faults stuck,transition \
+  --out "$review"
+./dft flow check "$review" \
+  --format json
+```
+
+Open `reports/architecture.md` in the review directory. The draft has **13 stages**. It flags IJTAG, scan and ATPG as inferred requirements for you to confirm, lists missing clocks and libraries, and separates stuck-at and transition ATPG and simulation steps.
+
+`intact: true` means the generated files match their manifest. The draft still reports `executable: false` and `signoff_granted: false`. [Review the inputs and stage handoffs](harness/FLOW.md) before preparing a job.
+
+## Work on your own design
+
+Run `export PATH="$PWD:$PATH"` once from the checkout root. Switch to a design directory and run `dft`. Use `/quit` to exit. The agent starts in the caller's directory. Sample data loads only when you select it.
+
+| Task and guide | Command with example paths |
+| --- | --- |
+| [Inspect a clock violation](harness/CONSOLE.md) | `dft --log logs/scan.log -q C4` |
+| [Explore a design in the GUI](harness/CONSOLE.md) | `dft gui -p dft.project.json` |
+| [Review a run against its plan](harness/FLOW.md) | `dft -p dft.project.json --index run.json` |
+| [Trace an unknown value](harness/integrations/wave-mcp/XTRACE.md) | `dft trace-x --help` |
+| [Diagnose a pattern mismatch](harness/integrations/wave-mcp/PATTERN.md) | `dft diagnose-pattern --help` |
+| [Prepare a core handoff](harness/OWNER.md) | `dft owner --help` |
+
+The project model covers flat and hierarchical chips, 2.5D chiplets and 3D stacks. The native GUI requires Tk and a display. For supported cases, you can locate the circuit in Tessent Visualizer or the signal in Questa SIM Wave after registering the session. See [supported versions and limits](harness/EDA.md).
+
+## Connect an agent
+
+`dft connect` writes Codex and Pi configuration plus a [DFT Skill](harness/skills/tessent-dft-assistant/SKILL.md) into a new directory. Try the synthetic test access mechanism (TAM) case from the checkout root.
+
+```sh
+host_dir="$(mktemp -d)/dft-host"
+./dft connect --example \
+  --out "$host_dir"
+printf '%s\n' "$host_dir"
+```
+
+Review `.codex/config.toml` and `.pi/mcp.json` before enabling them. Once the [host is connected](harness/HOSTS.md), try this prompt.
+
+> Use `dft_recommend` to investigate `TAM retarget FIR_2`. Cite the evidence and tell me what to check first.
+
+The expected finding is `E1` on path `p2`. Check the selection register update before investigating the core patterns.
+
+For a real design, supply a project profile and an approved disclosure policy. The policy limits which fields the MCP server can return. The host’s own tools have separate permissions.
+
+## Build and verify
+
+Run `./dft doctor` to inspect the installation and `make test-smoke` for offline tests. A source checkout reports `pair_compatible: false` until you build a matching Rust supervisor. Planning and log inspection work directly from source.
+
+[Build and upgrade](docs/development.md) · [Code map](ARCHITECTURE.md) · [Terminology](GLOSSARY.md) · [Validation scope](harness/VALIDATION.md)
+
+## Help improve the next release
+
+Found a log format we misread, a missed waveform transition or a missing flow dependency? [Share a synthetic case](CONTRIBUTING.md#share-a-case) in English or Chinese. If someone has already reported it, add a counterexample or try the fix and report the result. Sharing internal changes is voluntary.
+
+## License
+
+DFT Harness is **source-available** under the [Sustainable Use License 1.0](LICENSE) (SUL-1.0). You can use and modify it for your own internal business, personal or non-commercial purposes. A chip team can use it in-house to design chips it sells.
+
+You may share the software with others only free of charge for non-commercial purposes. Include the license, retain notices and prominently mark modified copies. Selling a fork or charging for hosted access requires separate permission. See [third-party notices](THIRD_PARTY_NOTICES.txt) for the bundled font and Rust dependencies.
+
+DFT Harness is an independent project. Your site supplies commercial EDA tools and licenses. Job execution requires separate approval. Engineering signoff stays with the project team.

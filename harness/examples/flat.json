@@ -1,0 +1,36 @@
+{
+  "schema": 2,
+  "name": "flat",
+  "root": ".",
+  "synthetic": true,
+  "notice": "仅供规划，未完成真实 EDA 验证",
+  "top": "logic_shell",
+  "input": "scanned",
+  "manufacture": "wafer",
+  "definitions": [
+    {"id": "cpu", "version": "v1", "source": "cpu_handoff"}
+  ],
+  "instances": [
+    {"path": "logic_shell", "definition": "cpu"}
+  ],
+  "capabilities": ["scan"],
+  "paths": [
+    {"id": "direct", "instance": "logic_shell", "entry": "scan_in", "return": "scan_out",
+     "clock": "scan_clk", "reset": {"reset_n": 1}, "mode": "internal"}
+  ],
+  "sources": [
+    {"id": "cpu_handoff", "version": "v1", "location": "flat.json", "synthetic": true}
+  ],
+  "scripts": [],
+  "owners": {"atpg_mode": "DFT", "version": "IP"},
+  "observations":{"schema":1,"synthetic":true,"paths":{
+    "direct":{"instance":"logic_shell","entry":"scan_in","return":"scan_out","clock":"scan_clk","reset":{"reset_n":1},"mode":"internal"}
+  }},
+  "intent": {
+    "schema": 1,
+    "goals": [
+      {"id": "logic", "kind": "logic", "instance": "logic_shell", "path": "direct",
+       "scan_mode": "internal", "atpg_mode": "internal_stuck", "fault_model": "stuck_at"}
+    ]
+  }
+}

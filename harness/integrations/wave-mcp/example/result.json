@@ -1,0 +1,61 @@
+{
+  "origin": "synthetic",
+  "observation": "PULSE_CANDIDATE",
+  "drc_disposition": "OPEN",
+  "rule": "C27",
+  "risk": {
+    "line": 7,
+    "mode": "demo_edt",
+    "pin": "/gate/Y",
+    "port": "reset",
+    "affected_elements": 2
+  },
+  "mapping": "operator_supplied",
+  "design": "pulse_demo",
+  "signal": "tb.candidate",
+  "clock": "tb.clk",
+  "readers": {
+    "wave-mcp": "1.1.1",
+    "pywellen": "0.25.7"
+  },
+  "readers_agree": true,
+  "mcp_first_edge_point_read_ps": null,
+  "window_ps": [
+    0,
+    2000
+  ],
+  "levels_ps": [
+    [
+      0,
+      "1"
+    ],
+    [
+      1030,
+      "0"
+    ],
+    [
+      1150,
+      "1"
+    ]
+  ],
+  "rising_samples_ps": [
+    [
+      500,
+      "1"
+    ],
+    [
+      1500,
+      "1"
+    ]
+  ],
+  "pulses_ps": [
+    {
+      "level": "0",
+      "start": 1030,
+      "end": 1150,
+      "width": 120
+    }
+  ],
+  "debug_sha256": "4d2c3181a604a407903de12fe5e6dc74d0e7afffeefa4f469098564cb3e4363c",
+  "wave_sha256": "69995f8b25038d9b5ef9017db5294415ff9c95e1678bfdd11524079f4441104c"
+}

@@ -1,0 +1,35 @@
+{
+  "schema":2, "name":"hybrid", "root":".", "synthetic":true,
+  "notice":"仅供规划，未完成真实 EDA 验证",
+  "top":"pkg", "input":"scanned", "manufacture":"full",
+  "definitions":[{"id":"package","version":"1"},{"id":"die","version":"1"},{"id":"bridge","version":"1"}],
+  "instances":[
+    {"path":"pkg","definition":"package"},
+    {"path":"pkg/upper","definition":"die"},
+    {"path":"pkg/base","definition":"die"},
+    {"path":"pkg/io","definition":"die"},
+    {"path":"pkg/interposer","definition":"bridge","active":true}
+  ],
+  "assembly":{"id":"full","kind":"hybrid"},
+  "capabilities":["scan","ptap","stap","dwr"],
+  "paths":[
+    {"id":"loop","instance":"pkg/io","configuration":"full","method":"stack",
+     "entry":"pkg/upper/TDI","return":"pkg/upper/TDO","clock":"TCK","reset":{"TRST":1},
+     "mode":"internal","position":"upper","graybox":"full","dwr":"open",
+     "edges":[
+       {"from":"pkg/upper/TDI","to":"pkg/base","requires":{"ptap":true}},
+       {"from":"pkg/base","to":"pkg/interposer","requires":{"stap":true,"initialised":true}},
+       {"from":"pkg/interposer","to":"pkg/io","requires":{"bypass":false},"set_mode":"observe"},
+       {"from":"pkg/io","to":"pkg/base","mode":"observe"},
+       {"from":"pkg/base","to":"pkg/upper/TDO","mode":"observe"}
+     ]}
+  ],
+  "intent":{"schema":1,"goals":[
+    {"id":"io","kind":"retarget","instance":"pkg/io","path":"loop","scan_mode":"internal","atpg_mode":"internal_stuck","fault_model":"stuck_at"}
+  ]},
+  "observations":{"schema":1,"synthetic":true,"paths":{
+    "loop":{"instance":"pkg/io","entry":"pkg/upper/TDI","return":"pkg/upper/TDO","clock":"TCK","reset":{"TRST":1},
+      "configuration":"full","mode":"internal","position":"upper","graybox":"full","dwr":"open",
+      "ptap":true,"stap":true,"initialised":true,"bypass":false}
+  }}
+}

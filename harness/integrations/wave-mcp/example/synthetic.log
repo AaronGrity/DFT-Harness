@@ -1,0 +1,8 @@
+// Synthetic test data only. No Tessent or simulator run.
+//  command: set_current_design pulse_demo
+//  command: import_scan_mode demo_edt
+//  command: check_design_rules
+//  Warning: There was 1 C27 violation (potential glitches on set/reset).
+//  sub-command: report_drc_rules C27 -verbose
+//  Warning: Internal pin '/gate/Y' (10) may generate a glitch that propagates to reset ports of 2 sequential elements causing simulation mismatches, which are
+//  command: exit

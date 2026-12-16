@@ -1,0 +1,55 @@
+{
+  "schema": 1,
+  "origin": "synthetic",
+  "project_id": "flat",
+  "design": "chip",
+  "dut": "tb.dut",
+  "mode": "capture_shift",
+  "pattern_set": "demo-7",
+  "assembly": "single",
+  "clock": "/clk",
+  "start_ps": 15,
+  "end_ps": 350,
+  "netlist_sha256": "e2bfb34e964834945c1c702cc7d240ea97770425ce05ec727c64239c296c40d0",
+  "library_sha256": [],
+  "log_sha256": "6a5317d26cc2a717cd20b2c14112ff52d23365a47d4b7b8e62501997adbc3d11",
+  "wave_sha256": "f2f22b5ff6ac94b3f6af33e69b049e951f60bb5fe9ba57db99ca7569487f8981",
+  "reference_sha256": "bd610d71585f12f24e6caa326a951e1e1f459b3923cc77164acf616e27049c63",
+  "compare": {
+    "pattern": 7,
+    "cycle": 41,
+    "point": "so",
+    "expected": "1",
+    "enabled": true,
+    "time_ps": 340,
+    "target": "/so",
+    "chain": "serial0",
+    "shift_cycle": 2,
+    "unload_cells": [
+      "/ff2",
+      "/ff1",
+      "/ff0"
+    ]
+  },
+  "models": {
+    "scan_ff": {
+      "q": "Q",
+      "d": "D",
+      "si": "SI",
+      "se": "SE",
+      "ck": "CK",
+      "reset": "R",
+      "edge": "posedge",
+      "se_active": "1",
+      "reset_active": "1",
+      "reset_value": "0"
+    }
+  },
+  "registers": {
+    "/ff0": "scan_ff",
+    "/ff1": "scan_ff",
+    "/ff2": "scan_ff"
+  },
+  "corner": "typ",
+  "sdf_sha256": "5cd64940b8fc6fe4d235cc2efd3b24f456b0023ab4fa779150e901060ba34eac"
+}

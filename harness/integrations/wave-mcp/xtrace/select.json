@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "project_id": "flat",
+  "origin": "synthetic",
+  "design": "wrapper",
+  "mode": "shift",
+  "dut": "select_tb.dut",
+  "target": "/scan_out",
+  "clock": "/clk",
+  "start_ps": 50,
+  "end_ps": 500,
+  "netlist_sha256": "8cfb51f6ee7776f768d5f880491de5420df29a7b9d6a620271e870d3a67a7705",
+  "library_sha256": [],
+  "wave_sha256": "22d77fb9f1ef08964e9112210baadbdc0cbc5952a5548d6c49dd8a5a64c3357c",
+  "boundaries": {
+    "/u_state/Q": "register_output"
+  }
+}

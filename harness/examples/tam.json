@@ -1,0 +1,28 @@
+{
+  "schema": 2, "name": "tam", "root": ".", "synthetic": true,
+  "notice": "仅供规划，未完成真实 EDA 验证",
+  "top": "top", "input": "scanned", "manufacture": "wafer",
+  "definitions": [{"id":"soc","version":"v1"}, {"id":"FIR","version":"v1"}],
+  "instances": [
+    {"path":"top","definition":"soc"},
+    {"path":"top/FIR_1","definition":"FIR"},
+    {"path":"top/FIR_2","definition":"FIR"}
+  ],
+  "capabilities": ["scan","tam"],
+  "paths": [
+    {"id":"p1","instance":"top/FIR_1","method":"tam","entry":"SI","return":"SO","clock":"clk","reset":{"rst":0},
+     "mode":"internal","mux":"fir","selection":"1","isolation":true,
+     "edges":[{"from":"SI","to":"top/FIR_1"},{"from":"top/FIR_1","to":"SO"}]},
+    {"id":"p2","instance":"top/FIR_2","method":"tam","entry":"SI","return":"SO","clock":"clk","reset":{"rst":0},
+     "mode":"internal","mux":"fir","selection":"2","isolation":true,
+     "edges":[{"from":"SI","to":"top/FIR_2"},{"from":"top/FIR_2","to":"SO"}]}
+  ],
+  "intent":{"schema":1,"goals":[
+    {"id":"fir1","kind":"retarget","instance":"top/FIR_1","path":"p1","scan_mode":"internal","atpg_mode":"internal_stuck","fault_model":"stuck_at"},
+    {"id":"fir2","kind":"retarget","instance":"top/FIR_2","path":"p2","scan_mode":"internal","atpg_mode":"internal_stuck","fault_model":"stuck_at"}
+  ]},
+  "observations":{"schema":1,"synthetic":true,"paths":{
+    "p1":{"instance":"top/FIR_1","entry":"SI","return":"SO","clock":"clk","reset":{"rst":0},"mode":"internal","mux":"fir","selection":"1","isolation":true},
+    "p2":{"instance":"top/FIR_2","entry":"SI","return":"SO","clock":"clk","reset":{"rst":0},"mode":"internal","mux":"fir","selection":"1","isolation":true}
+  }}
+}

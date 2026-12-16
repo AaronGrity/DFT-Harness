@@ -1,0 +1,1329 @@
+[
+  {
+    "schema": "dft.workbench.v1",
+    "project_id": "filter_fabric",
+    "title": "SSN · 双滤波核",
+    "kind": "ssn",
+    "origin": "synthetic",
+    "switches": [
+      {
+        "stage": "top.insert",
+        "mux": "fir_router",
+        "instances": [
+          "FIR_1",
+          "FIR_2"
+        ]
+      }
+    ],
+    "measurements": {
+      "coverage": {
+        "fir.stuck": {
+          "total": 94.8,
+          "relevant": 98.75,
+          "faults": {
+            "total": 1000,
+            "relevant": 960
+          }
+        },
+        "fir.transition": {
+          "total": 91.25,
+          "relevant": 95.0,
+          "faults": {
+            "total": 1520,
+            "relevant": 1460
+          }
+        }
+      },
+      "compares": []
+    },
+    "requested_stages": [
+      "fir.insert",
+      "fir.dc",
+      "fir.scan",
+      "fir.icl",
+      "fir.stuck",
+      "fir.transition",
+      "fir.sim",
+      "ctrl.mbist",
+      "ctrl.insert",
+      "ctrl.sim",
+      "top.bscan",
+      "top.insert",
+      "top.icl",
+      "top.retarget.fir.stuck",
+      "top.retarget.fir.transition"
+    ],
+    "revision": null,
+    "project_scope_sha256": null,
+    "focus": [
+      "ssn",
+      "retarget"
+    ],
+    "nodes": [
+      {
+        "id": "FIR_1",
+        "label": "FIR_1",
+        "definition": "filter_unit",
+        "controls": [],
+        "routes": [
+          "scan",
+          "synthesis",
+          "ijtag",
+          "atpg",
+          "simulation"
+        ],
+        "recommended": "retarget"
+      },
+      {
+        "id": "FIR_2",
+        "label": "FIR_2",
+        "definition": "filter_unit",
+        "controls": [],
+        "routes": [
+          "scan",
+          "synthesis",
+          "ijtag",
+          "atpg",
+          "simulation"
+        ],
+        "recommended": "retarget"
+      },
+      {
+        "id": "CTRL_1",
+        "label": "CTRL_1",
+        "definition": "control_unit",
+        "controls": [],
+        "routes": [
+          "mbist",
+          "scan",
+          "simulation"
+        ],
+        "recommended": "mbist"
+      }
+    ],
+    "edges": [],
+    "stages": [
+      {
+        "id": "fir.insert",
+        "object": "filter_unit",
+        "instance": null,
+        "state": "PASS",
+        "needs": [],
+        "route": "scan",
+        "attempt": null,
+        "recommended": "scan"
+      },
+      {
+        "id": "fir.dc",
+        "object": "filter_unit",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "fir.insert"
+        ],
+        "route": "synthesis",
+        "attempt": null,
+        "recommended": "synthesis"
+      },
+      {
+        "id": "fir.scan",
+        "object": "filter_unit",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "fir.dc"
+        ],
+        "route": "scan",
+        "attempt": null,
+        "recommended": "scan"
+      },
+      {
+        "id": "fir.icl",
+        "object": "filter_unit",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "fir.scan"
+        ],
+        "route": "ijtag",
+        "attempt": null,
+        "recommended": "ijtag"
+      },
+      {
+        "id": "fir.stuck",
+        "object": "filter_unit",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "fir.icl"
+        ],
+        "route": "atpg",
+        "attempt": null,
+        "recommended": "coverage"
+      },
+      {
+        "id": "fir.transition",
+        "object": "filter_unit",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "fir.stuck"
+        ],
+        "route": "atpg",
+        "attempt": null,
+        "recommended": "coverage"
+      },
+      {
+        "id": "fir.sim",
+        "object": "filter_unit",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "fir.transition"
+        ],
+        "route": "simulation",
+        "attempt": null,
+        "recommended": "simulation"
+      },
+      {
+        "id": "ctrl.mbist",
+        "object": "control_unit",
+        "instance": null,
+        "state": "PLANNED",
+        "needs": [],
+        "route": "mbist",
+        "attempt": null,
+        "recommended": "mbist"
+      },
+      {
+        "id": "ctrl.insert",
+        "object": "control_unit",
+        "instance": null,
+        "state": "PLANNED",
+        "needs": [
+          "ctrl.mbist"
+        ],
+        "route": "scan",
+        "attempt": null,
+        "recommended": "scan"
+      },
+      {
+        "id": "ctrl.sim",
+        "object": "control_unit",
+        "instance": null,
+        "state": "PLANNED",
+        "needs": [
+          "ctrl.insert"
+        ],
+        "route": "simulation",
+        "attempt": null,
+        "recommended": "simulation"
+      },
+      {
+        "id": "top.bscan",
+        "object": "fabric",
+        "instance": null,
+        "state": "PLANNED",
+        "needs": [
+          "fir.sim",
+          "ctrl.sim"
+        ],
+        "route": "survey",
+        "attempt": null,
+        "recommended": "survey"
+      },
+      {
+        "id": "top.insert",
+        "object": "fabric",
+        "instance": null,
+        "state": "PLANNED",
+        "needs": [
+          "top.bscan"
+        ],
+        "route": "scan",
+        "attempt": null,
+        "recommended": "scan"
+      },
+      {
+        "id": "top.icl",
+        "object": "fabric",
+        "instance": null,
+        "state": "PLANNED",
+        "needs": [
+          "top.insert"
+        ],
+        "route": "ijtag",
+        "attempt": null,
+        "recommended": "ijtag"
+      },
+      {
+        "id": "top.retarget.fir.stuck",
+        "object": "fabric",
+        "instance": null,
+        "state": "PLANNED",
+        "needs": [
+          "top.icl",
+          "fir.stuck"
+        ],
+        "route": "atpg",
+        "attempt": null,
+        "recommended": "atpg"
+      },
+      {
+        "id": "top.retarget.fir.transition",
+        "object": "fabric",
+        "instance": null,
+        "state": "PLANNED",
+        "needs": [
+          "top.icl",
+          "fir.transition"
+        ],
+        "route": "atpg",
+        "attempt": null,
+        "recommended": "atpg"
+      }
+    ],
+    "facts": [
+      {
+        "id": "E1",
+        "title": "等待运行证据",
+        "detail": "配置可用于规划。尚未纳入本次原生运行结果。",
+        "routes": [
+          "ssn",
+          "retarget"
+        ],
+        "ref": "plan.stages",
+        "priority": 3,
+        "severity": "unknown",
+        "origin": "synthetic"
+      },
+      {
+        "id": "E2",
+        "title": "SSN 选择器",
+        "detail": "fir_router 的静态成员为 FIR_1、FIR_2。连续性仍需实测。",
+        "routes": [
+          "ssn",
+          "access",
+          "retarget"
+        ],
+        "ref": "top.insert",
+        "priority": 15,
+        "severity": "observation",
+        "origin": "synthetic",
+        "stage": "top.insert",
+        "instances": [
+          "FIR_1",
+          "FIR_2"
+        ]
+      },
+      {
+        "id": "E3",
+        "title": "C27 复位路径",
+        "detail": "fir.scan 的复位网络连接 3 个负载。核对复位极性和时钟之间的变化，仍缺实测波形。",
+        "routes": [
+          "c27",
+          "drc"
+        ],
+        "ref": "demo/reset",
+        "priority": 90,
+        "severity": "risk",
+        "origin": "synthetic",
+        "stage": "fir.scan"
+      },
+      {
+        "id": "E4",
+        "title": "合成覆盖率",
+        "detail": "fir.stuck 检出 948 个故障。总体 94.8%（分母 1000），相关故障 98.75%（分母 960）。",
+        "routes": [
+          "coverage"
+        ],
+        "ref": "fir.stuck",
+        "priority": 25,
+        "severity": "observation",
+        "origin": "synthetic",
+        "stage": "fir.stuck"
+      },
+      {
+        "id": "E5",
+        "title": "图样模拟范围",
+        "detail": "串行仿真仅抽取 4 个图样，不能推断全部图样都通过。",
+        "routes": [
+          "simulation"
+        ],
+        "ref": "demo/sample",
+        "priority": 12,
+        "severity": "observation",
+        "origin": "synthetic",
+        "stage": "fir.sim"
+      },
+      {
+        "id": "E6",
+        "title": "合成覆盖率",
+        "detail": "fir.transition 检出 1387 个故障。总体 91.25%（分母 1520），相关故障 95.0%（分母 1460）。",
+        "routes": [
+          "coverage"
+        ],
+        "ref": "fir.transition",
+        "priority": 25,
+        "severity": "observation",
+        "origin": "synthetic",
+        "stage": "fir.transition"
+      }
+    ],
+    "sources": [
+      "project"
+    ],
+    "capabilities": [],
+    "counts": {
+      "passed": 7,
+      "recorded": 7,
+      "total": 15,
+      "request": null,
+      "full_flow": false
+    }
+  },
+  {
+    "schema": "dft.workbench.v1",
+    "project_id": "flat",
+    "title": "单片 · 逻辑核",
+    "kind": "flat",
+    "origin": "synthetic",
+    "switches": [],
+    "measurements": {
+      "coverage": {},
+      "compares": []
+    },
+    "requested_stages": [
+      "logic.sim"
+    ],
+    "revision": null,
+    "project_scope_sha256": null,
+    "focus": [
+      "scan",
+      "atpg"
+    ],
+    "nodes": [
+      {
+        "id": "logic_shell",
+        "label": "logic_shell",
+        "definition": "cpu",
+        "controls": [
+          {
+            "id": "direct",
+            "entry": "scan_in",
+            "return": "scan_out",
+            "clock": "scan_clk",
+            "mode": "internal"
+          }
+        ],
+        "routes": [
+          "simulation",
+          "atpg"
+        ],
+        "recommended": "simulation"
+      }
+    ],
+    "edges": [],
+    "stages": [
+      {
+        "id": "gate.verify",
+        "object": "cpu",
+        "instance": "logic_shell",
+        "state": "PLANNED",
+        "needs": [],
+        "route": "simulation",
+        "attempt": null,
+        "recommended": "simulation"
+      },
+      {
+        "id": "logic.atpg",
+        "object": "cpu",
+        "instance": "logic_shell",
+        "state": "PLANNED",
+        "needs": [
+          "gate.verify"
+        ],
+        "route": "atpg",
+        "attempt": null,
+        "recommended": "atpg"
+      },
+      {
+        "id": "logic.sim",
+        "object": "cpu",
+        "instance": "logic_shell",
+        "state": "PLANNED",
+        "needs": [
+          "logic.atpg"
+        ],
+        "route": "simulation",
+        "attempt": null,
+        "recommended": "simulation"
+      }
+    ],
+    "facts": [
+      {
+        "id": "E1",
+        "title": "静态路径可达",
+        "detail": "logic_shell 的 direct 在当前声明下可达，尚需实际激励与响应记录。",
+        "routes": [
+          "atpg",
+          "access"
+        ],
+        "ref": "plan.goals.logic",
+        "priority": 9,
+        "severity": "observation",
+        "origin": "synthetic",
+        "stage": "logic.sim",
+        "instances": [
+          "logic_shell"
+        ]
+      }
+    ],
+    "sources": [
+      "project"
+    ],
+    "capabilities": [
+      "scan"
+    ],
+    "counts": {
+      "passed": 0,
+      "recorded": 0,
+      "total": 3,
+      "request": null,
+      "full_flow": null
+    }
+  },
+  {
+    "schema": "dft.workbench.v1",
+    "project_id": "tam",
+    "title": "TAM · 双实例访问",
+    "kind": "tam",
+    "origin": "synthetic",
+    "switches": [],
+    "measurements": {
+      "coverage": {},
+      "compares": []
+    },
+    "requested_stages": [
+      "retarget.FIR_1",
+      "retarget.FIR_2"
+    ],
+    "revision": null,
+    "project_scope_sha256": null,
+    "focus": [
+      "access",
+      "retarget"
+    ],
+    "nodes": [
+      {
+        "id": "top",
+        "label": "top",
+        "definition": "soc",
+        "controls": [],
+        "routes": [
+          "atpg"
+        ],
+        "recommended": "access"
+      },
+      {
+        "id": "top/FIR_1",
+        "label": "FIR_1",
+        "definition": "FIR",
+        "controls": [
+          {
+            "id": "p1",
+            "method": "tam",
+            "entry": "SI",
+            "return": "SO",
+            "clock": "clk",
+            "mode": "internal",
+            "selection": "1"
+          }
+        ],
+        "routes": [
+          "atpg",
+          "retarget"
+        ],
+        "recommended": "access"
+      },
+      {
+        "id": "top/FIR_2",
+        "label": "FIR_2",
+        "definition": "FIR",
+        "controls": [
+          {
+            "id": "p2",
+            "method": "tam",
+            "entry": "SI",
+            "return": "SO",
+            "clock": "clk",
+            "mode": "internal",
+            "selection": "2"
+          }
+        ],
+        "routes": [
+          "atpg",
+          "retarget"
+        ],
+        "recommended": "access"
+      }
+    ],
+    "edges": [],
+    "stages": [
+      {
+        "id": "core.patterns",
+        "object": "FIR",
+        "instance": null,
+        "state": "PLANNED",
+        "needs": [],
+        "route": "atpg",
+        "attempt": null,
+        "recommended": "atpg"
+      },
+      {
+        "id": "top.atpg",
+        "object": "soc",
+        "instance": "top",
+        "state": "PLANNED",
+        "needs": [
+          "core.patterns"
+        ],
+        "route": "atpg",
+        "attempt": null,
+        "recommended": "atpg"
+      },
+      {
+        "id": "retarget.FIR_1",
+        "object": "FIR",
+        "instance": "top/FIR_1",
+        "state": "PLANNED",
+        "needs": [
+          "top.atpg"
+        ],
+        "route": "retarget",
+        "attempt": null,
+        "recommended": "retarget"
+      },
+      {
+        "id": "retarget.FIR_2",
+        "object": "FIR",
+        "instance": "top/FIR_2",
+        "state": "BLOCKED",
+        "needs": [
+          "top.atpg"
+        ],
+        "route": "retarget",
+        "attempt": null,
+        "recommended": "access"
+      }
+    ],
+    "facts": [
+      {
+        "id": "E1",
+        "title": "访问条件不符",
+        "detail": "retarget.FIR_2 缺少或不匹配的条件为 selection。 路径 p2 期望选择 2，观察到 1。",
+        "routes": [
+          "access",
+          "retarget"
+        ],
+        "ref": "plan.blockers.retarget.FIR_2",
+        "priority": 95,
+        "severity": "blocker",
+        "origin": "synthetic",
+        "stage": "retarget.FIR_2",
+        "hint": "先在路径 p2 核对选择寄存器更新。期望 2，观察到 1。",
+        "instances": [
+          "top/FIR_2"
+        ]
+      },
+      {
+        "id": "E2",
+        "title": "静态路径可达",
+        "detail": "top/FIR_1 的 p1 在当前声明下可达，尚需实际激励与响应记录。",
+        "routes": [
+          "retarget",
+          "access"
+        ],
+        "ref": "plan.goals.fir1",
+        "priority": 9,
+        "severity": "observation",
+        "origin": "synthetic",
+        "stage": "retarget.FIR_1",
+        "instances": [
+          "top/FIR_1"
+        ]
+      }
+    ],
+    "sources": [
+      "project"
+    ],
+    "capabilities": [
+      "scan",
+      "tam"
+    ],
+    "counts": {
+      "passed": 0,
+      "recorded": 0,
+      "total": 4,
+      "request": null,
+      "full_flow": null
+    }
+  },
+  {
+    "schema": "dft.workbench.v1",
+    "project_id": "chiplet",
+    "title": "2.5D · 裸片互连",
+    "kind": "chiplet",
+    "origin": "synthetic",
+    "switches": [],
+    "measurements": {
+      "coverage": {},
+      "compares": []
+    },
+    "requested_stages": [
+      "logic.sim",
+      "d2d.sim"
+    ],
+    "revision": null,
+    "project_scope_sha256": null,
+    "focus": [
+      "interconnect",
+      "access"
+    ],
+    "nodes": [
+      {
+        "id": "pkg",
+        "label": "pkg",
+        "definition": "package",
+        "controls": [
+          {
+            "id": "bus",
+            "entry": "TDI",
+            "return": "TDO",
+            "clock": "TCK",
+            "mode": "external",
+            "method": "dual_bonding"
+          }
+        ],
+        "routes": [
+          "interconnect",
+          "simulation"
+        ],
+        "recommended": "interconnect"
+      },
+      {
+        "id": "pkg/cpu",
+        "label": "cpu",
+        "definition": "compute",
+        "controls": [
+          {
+            "id": "direct",
+            "entry": "scan_in",
+            "return": "scan_out",
+            "clock": "scan_clk",
+            "mode": "internal"
+          }
+        ],
+        "routes": [
+          "simulation",
+          "atpg"
+        ],
+        "recommended": "interconnect"
+      },
+      {
+        "id": "pkg/io",
+        "label": "io",
+        "definition": "io",
+        "controls": [],
+        "routes": [
+          "interconnect"
+        ],
+        "recommended": "interconnect"
+      }
+    ],
+    "edges": [
+      {
+        "source": "pkg/cpu",
+        "target": "pkg/io",
+        "label": "lane0",
+        "kind": "interconnect"
+      },
+      {
+        "source": "pkg/cpu",
+        "target": "pkg/io",
+        "label": "lane1",
+        "kind": "interconnect"
+      }
+    ],
+    "stages": [
+      {
+        "id": "gate.verify",
+        "object": "compute",
+        "instance": "pkg/cpu",
+        "state": "PLANNED",
+        "needs": [],
+        "route": "simulation",
+        "attempt": null,
+        "recommended": "simulation"
+      },
+      {
+        "id": "logic.atpg",
+        "object": "compute",
+        "instance": "pkg/cpu",
+        "state": "PLANNED",
+        "needs": [
+          "gate.verify"
+        ],
+        "route": "atpg",
+        "attempt": null,
+        "recommended": "atpg"
+      },
+      {
+        "id": "logic.sim",
+        "object": "compute",
+        "instance": "pkg/cpu",
+        "state": "PLANNED",
+        "needs": [
+          "logic.atpg"
+        ],
+        "route": "simulation",
+        "attempt": null,
+        "recommended": "simulation"
+      },
+      {
+        "id": "d2d.generate",
+        "object": "package",
+        "instance": "pkg",
+        "state": "PLANNED",
+        "needs": [],
+        "route": "interconnect",
+        "attempt": null,
+        "recommended": "interconnect"
+      },
+      {
+        "id": "d2d.sim",
+        "object": "package",
+        "instance": "pkg",
+        "state": "PLANNED",
+        "needs": [
+          "d2d.generate"
+        ],
+        "route": "simulation",
+        "attempt": null,
+        "recommended": "simulation"
+      }
+    ],
+    "facts": [
+      {
+        "id": "E1",
+        "title": "静态路径可达",
+        "detail": "pkg/cpu 的 direct 在当前声明下可达，尚需实际激励与响应记录。",
+        "routes": [
+          "atpg",
+          "access"
+        ],
+        "ref": "plan.goals.logic",
+        "priority": 4,
+        "severity": "observation",
+        "origin": "synthetic",
+        "stage": "logic.sim",
+        "instances": [
+          "pkg/cpu"
+        ]
+      },
+      {
+        "id": "E2",
+        "title": "静态路径可达",
+        "detail": "pkg 的 bus 在当前声明下可达，尚需实际激励与响应记录。",
+        "routes": [
+          "interconnect",
+          "access"
+        ],
+        "ref": "plan.goals.d2d",
+        "priority": 9,
+        "severity": "observation",
+        "origin": "synthetic",
+        "stage": "d2d.sim",
+        "instances": [
+          "pkg"
+        ]
+      }
+    ],
+    "sources": [
+      "project"
+    ],
+    "capabilities": [
+      "scan",
+      "boundary_scan"
+    ],
+    "counts": {
+      "passed": 0,
+      "recorded": 0,
+      "total": 5,
+      "request": null,
+      "full_flow": null
+    }
+  },
+  {
+    "schema": "dft.workbench.v1",
+    "project_id": "demo_tower",
+    "title": "3D IC · 三裸片链路",
+    "kind": "stack",
+    "origin": "synthetic",
+    "switches": [],
+    "measurements": {
+      "coverage": {
+        "08": {
+          "total": 90.0,
+          "relevant": 93.75,
+          "faults": {
+            "total": 200,
+            "relevant": 192
+          }
+        }
+      },
+      "compares": []
+    },
+    "requested_stages": [
+      "01",
+      "02",
+      "03",
+      "04",
+      "05",
+      "06",
+      "07",
+      "08",
+      "09",
+      "10",
+      "11",
+      "12"
+    ],
+    "revision": null,
+    "project_scope_sha256": null,
+    "focus": [
+      "access",
+      "retarget"
+    ],
+    "nodes": [
+      {
+        "id": "hub_i",
+        "label": "hub_i",
+        "definition": "hub",
+        "controls": [],
+        "routes": [
+          "scan",
+          "synthesis",
+          "atpg"
+        ],
+        "recommended": "access"
+      },
+      {
+        "id": "relay",
+        "label": "relay",
+        "definition": "bridge",
+        "controls": [],
+        "routes": [
+          "access"
+        ],
+        "recommended": "access"
+      },
+      {
+        "id": "sensor",
+        "label": "sensor",
+        "definition": "leaf",
+        "controls": [],
+        "routes": [
+          "scan",
+          "atpg"
+        ],
+        "recommended": "access"
+      }
+    ],
+    "edges": [
+      {
+        "source": "hub_i",
+        "target": "relay",
+        "label": "TAP / SSN",
+        "kind": "access"
+      },
+      {
+        "source": "relay",
+        "target": "sensor",
+        "label": "TAP / SSN",
+        "kind": "access"
+      }
+    ],
+    "stages": [
+      {
+        "id": "01",
+        "object": "hub",
+        "instance": null,
+        "state": "PASS",
+        "needs": [],
+        "route": "scan",
+        "attempt": null,
+        "recommended": "scan"
+      },
+      {
+        "id": "02",
+        "object": "hub",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "01"
+        ],
+        "route": "scan",
+        "attempt": null,
+        "recommended": "scan"
+      },
+      {
+        "id": "03",
+        "object": "hub",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "02"
+        ],
+        "route": "synthesis",
+        "attempt": null,
+        "recommended": "synthesis"
+      },
+      {
+        "id": "04",
+        "object": "hub",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "03"
+        ],
+        "route": "scan",
+        "attempt": null,
+        "recommended": "scan"
+      },
+      {
+        "id": "05",
+        "object": "hub",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "04"
+        ],
+        "route": "atpg",
+        "attempt": null,
+        "recommended": "atpg"
+      },
+      {
+        "id": "06",
+        "object": "leaf",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "05"
+        ],
+        "route": "scan",
+        "attempt": null,
+        "recommended": "scan"
+      },
+      {
+        "id": "07",
+        "object": "leaf",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "06"
+        ],
+        "route": "scan",
+        "attempt": null,
+        "recommended": "scan"
+      },
+      {
+        "id": "08",
+        "object": "leaf",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "07"
+        ],
+        "route": "atpg",
+        "attempt": null,
+        "recommended": "coverage"
+      },
+      {
+        "id": "09",
+        "object": "tower",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "08"
+        ],
+        "route": "ijtag",
+        "attempt": null,
+        "recommended": "ijtag"
+      },
+      {
+        "id": "10",
+        "object": "tower",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "09"
+        ],
+        "route": "survey",
+        "attempt": null,
+        "recommended": "survey"
+      },
+      {
+        "id": "11",
+        "object": "tower",
+        "instance": null,
+        "state": "PASS",
+        "needs": [
+          "10"
+        ],
+        "route": "retarget",
+        "attempt": null,
+        "recommended": "retarget"
+      },
+      {
+        "id": "12",
+        "object": "tower",
+        "instance": null,
+        "state": "INCOMPLETE",
+        "needs": [
+          "11"
+        ],
+        "route": "simulation",
+        "attempt": null,
+        "recommended": "receipt"
+      }
+    ],
+    "facts": [
+      {
+        "id": "E1",
+        "title": "等待运行证据",
+        "detail": "配置可用于规划。尚未纳入本次原生运行结果。",
+        "routes": [
+          "access",
+          "retarget"
+        ],
+        "ref": "plan.stages",
+        "priority": 3,
+        "severity": "unknown",
+        "origin": "synthetic"
+      },
+      {
+        "id": "E2",
+        "title": "合成覆盖率",
+        "detail": "08 检出 180 个故障。总体 90.0%（分母 200），相关故障 93.75%（分母 192）。",
+        "routes": [
+          "coverage"
+        ],
+        "ref": "08",
+        "priority": 25,
+        "severity": "observation",
+        "origin": "synthetic",
+        "stage": "08"
+      },
+      {
+        "id": "E3",
+        "title": "仿真回执缺失",
+        "detail": "第 12 步的示例计数为 12，缺少同次原生退出码，结果为 INCOMPLETE。",
+        "routes": [
+          "receipt"
+        ],
+        "ref": "demo/exit",
+        "priority": 90,
+        "severity": "blocker",
+        "origin": "synthetic",
+        "stage": "12"
+      }
+    ],
+    "sources": [
+      "project"
+    ],
+    "capabilities": [],
+    "counts": {
+      "passed": 11,
+      "recorded": 12,
+      "total": 12,
+      "request": null,
+      "full_flow": false
+    }
+  },
+  {
+    "schema": "dft.workbench.v1",
+    "project_id": "hybrid",
+    "title": "混合装配 · 返回路径",
+    "kind": "hybrid",
+    "origin": "synthetic",
+    "switches": [],
+    "measurements": {
+      "coverage": {},
+      "compares": []
+    },
+    "requested_stages": [
+      "retarget.io"
+    ],
+    "revision": null,
+    "project_scope_sha256": null,
+    "focus": [
+      "retarget",
+      "access"
+    ],
+    "nodes": [
+      {
+        "id": "pkg",
+        "label": "pkg",
+        "definition": "package",
+        "controls": [],
+        "routes": [
+          "retarget"
+        ],
+        "recommended": "retarget"
+      },
+      {
+        "id": "pkg/upper",
+        "label": "upper",
+        "definition": "die",
+        "controls": [],
+        "routes": [
+          "atpg",
+          "retarget"
+        ],
+        "recommended": "retarget"
+      },
+      {
+        "id": "pkg/base",
+        "label": "base",
+        "definition": "die",
+        "controls": [],
+        "routes": [
+          "atpg",
+          "retarget"
+        ],
+        "recommended": "retarget"
+      },
+      {
+        "id": "pkg/io",
+        "label": "io",
+        "definition": "die",
+        "controls": [
+          {
+            "id": "loop",
+            "method": "stack",
+            "entry": "pkg/upper/TDI",
+            "return": "pkg/upper/TDO",
+            "clock": "TCK",
+            "mode": "internal"
+          }
+        ],
+        "routes": [
+          "atpg",
+          "retarget"
+        ],
+        "recommended": "retarget"
+      },
+      {
+        "id": "pkg/interposer",
+        "label": "interposer",
+        "definition": "bridge",
+        "controls": [],
+        "routes": [
+          "retarget"
+        ],
+        "recommended": "retarget"
+      }
+    ],
+    "edges": [
+      {
+        "source": "pkg/upper",
+        "target": "pkg/base",
+        "label": "loop",
+        "kind": "access"
+      },
+      {
+        "source": "pkg/base",
+        "target": "pkg/interposer",
+        "label": "loop",
+        "kind": "access"
+      },
+      {
+        "source": "pkg/interposer",
+        "target": "pkg/io",
+        "label": "loop",
+        "kind": "access"
+      },
+      {
+        "source": "pkg/io",
+        "target": "pkg/base",
+        "label": "loop",
+        "kind": "access"
+      },
+      {
+        "source": "pkg/base",
+        "target": "pkg/upper",
+        "label": "loop",
+        "kind": "access"
+      }
+    ],
+    "stages": [
+      {
+        "id": "core.patterns",
+        "object": "die",
+        "instance": null,
+        "state": "PLANNED",
+        "needs": [],
+        "route": "atpg",
+        "attempt": null,
+        "recommended": "atpg"
+      },
+      {
+        "id": "retarget.io",
+        "object": "die",
+        "instance": "pkg/io",
+        "state": "PLANNED",
+        "needs": [
+          "core.patterns"
+        ],
+        "route": "retarget",
+        "attempt": null,
+        "recommended": "retarget"
+      }
+    ],
+    "facts": [
+      {
+        "id": "E1",
+        "title": "静态路径可达",
+        "detail": "pkg/io 的 loop 在当前声明下可达，尚需实际激励与响应记录。",
+        "routes": [
+          "retarget",
+          "access"
+        ],
+        "ref": "plan.goals.io",
+        "priority": 9,
+        "severity": "observation",
+        "origin": "synthetic",
+        "stage": "retarget.io",
+        "instances": [
+          "pkg/io"
+        ]
+      }
+    ],
+    "sources": [
+      "project"
+    ],
+    "capabilities": [
+      "scan",
+      "ptap",
+      "stap",
+      "dwr"
+    ],
+    "counts": {
+      "passed": 0,
+      "recorded": 0,
+      "total": 2,
+      "request": null,
+      "full_flow": null
+    }
+  }
+]

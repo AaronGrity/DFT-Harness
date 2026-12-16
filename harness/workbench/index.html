@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; connect-src 'none'; form-action 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'sha256-@@HASH@@'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>DFT Harness · Tessent 工程工作台</title>
+<style>@@CSS@@</style>
+</head>
+<body>
+<header>
+  <div class="top shell">
+    <div class="brand"><svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+      <g fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 9H18L26 17V29H14L4 19Z"/><path d="M10 4H22L32 14V26" stroke="#70e1ce"/>
+        <path d="M4 15H15L20 20V29"/><circle cx="13" cy="21" r="2.2" fill="#70e1ce" stroke="none"/>
+      </g></svg><span>DFT <em>Harness</em></span></div>
+    <nav aria-label="工作区"><button data-tab="board">工程工作台</button><button data-tab="catalog">功能选型</button><button data-tab="waves">波形调试</button><button data-tab="agent">Agent 架构</button></nav>
+    <div class="topEnd"><span class="offline"><b></b>本地离线</span><button id="help" class="iconBtn" aria-label="如何接入项目" title="如何接入项目">?</button></div>
+  </div>
+</header>
+<div id="app" class="shell">
+  <div class="toolbar">
+    <label class="projectBox"><i data-icon="layers"></i><select id="project" aria-label="选择项目"></select></label>
+    <form id="search" role="search"><i data-icon="search"></i><input id="query" maxlength="600" aria-label="描述 DFT 目标或症状" autocomplete="off" placeholder="描述问题，例如「C27 是真实的复位毛刺吗」"><button type="submit" class="primary">推荐功能</button></form>
+    <div class="tools"><button id="inBtn" class="flat" title="导入快照" aria-label="导入快照"><i data-icon="import"></i>导入快照</button><button id="export" class="flat" title="导出复核单" aria-label="导出复核单"><i data-icon="save"></i>导出复核单</button></div>
+    <input hidden type="file" id="import" accept=".json,application/json">
+  </div>
+  <main id="main"></main>
+  <details class="license"><summary>DFT Harness · SUL-1.0 许可条款</summary><pre>@@LICENSE@@</pre></details>
+  <footer><span>DFT Harness · 本地只读视图</span><span>工程结论以原生报告与项目审批为准</span></footer>
+</div>
+<dialog id="modal" aria-labelledby="dialogTitle"><div id="modalBody"></div><form method="dialog"><button aria-label="关闭" class="close">×</button></form></dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+<noscript>请使用允许本地脚本的浏览器打开此离线页面。命令行可用 dft.pyz recommend 直接查询。</noscript>
+<script id="dataset" type="application/json">@@DATA@@</script>
+<script>@@APP@@</script>
+</body>
+</html>

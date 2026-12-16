@@ -1,0 +1,13 @@
+{
+  "origin": "synthetic",
+  "design": "pulse_demo",
+  "mode": "demo_edt",
+  "pin": "/gate/Y",
+  "line": 7,
+  "signal": "tb.candidate",
+  "clock": "tb.clk",
+  "start_ps": 0,
+  "end_ps": 2000,
+  "debug_sha256": "4d2c3181a604a407903de12fe5e6dc74d0e7afffeefa4f469098564cb3e4363c",
+  "wave_sha256": "69995f8b25038d9b5ef9017db5294415ff9c95e1678bfdd11524079f4441104c"
+}

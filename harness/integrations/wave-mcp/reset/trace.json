@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "origin": "synthetic",
+  "project_id": "flat",
+  "design": "chip",
+  "log_sha256": "239169a5522dcfd7a456805977d71fb5bf5f724b62844a49bdd570ed82aaef72",
+  "netlist_sha256": "c629f75f2da73681892e179f8a25c0f33814617ad2430e59e19987abc026ecea",
+  "library_sha256": [],
+  "targets": [
+    {
+      "id": "C27@7",
+      "mode": "demo",
+      "pin": "/gate/Y"
+    }
+  ],
+  "through": {},
+  "sequential": {
+    "ff": {
+      "kind": "reset",
+      "port": "R",
+      "active": "1",
+      "q": "Q",
+      "clock": "CK"
+    }
+  }
+}

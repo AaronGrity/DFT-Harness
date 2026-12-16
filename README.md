@@ -18,6 +18,18 @@ A [synthetic C27 report](harness/integrations/wave-mcp/reset/synthetic.log#L5-L1
 
 > If this helped, **★ Star DFT Harness** on GitHub. [Share a case we missed](CONTRIBUTING.md#share-a-case) or [review a pull request](CONTRIBUTING.md#review-a-pull-request).
 
+## Install
+
+For Linux with Python 3.9+, install the core CLI from the checkout without pip, Rust, network access or root privileges.
+
+```sh
+./install.sh --offline
+export PATH="$HOME/.local/bin:$PATH"
+dft doctor
+```
+
+You can also run `./dft` directly from source. For a precompiled supervisor, use the Linux archive on the [releases page](https://github.com/AaronGrity/DFT-Harness/releases) when available. For raw waveforms, see [optional readers and offline installs](docs/development.md#安装与离线部署). The wheel supports `python -m pip install .` in a virtual environment.
+
 ## Quick start
 
 Run these commands from the repository root on **Linux with Python 3.9+**. The demo uses the standard library and bundled synthetic data. No EDA license or design files are needed. The interactive prompts and most guides are in Simplified Chinese.

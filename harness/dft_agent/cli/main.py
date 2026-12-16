@@ -12,6 +12,40 @@ from dft_agent.diagnostics.logs import read_log
 from dft_agent.project.engineering import rtl_drc
 
 
+def optional_components(paired):
+    """Report discoverable dependencies without loading EDA tools or reader plugins."""
+    from importlib import metadata, util
+
+    def present(module):
+        try:
+            return util.find_spec(module) is not None
+        except (ImportError, ValueError):
+            return False
+
+    readers = {}
+    for package in ("wave-mcp", "mcp", "pywellen", "pyslang"):
+        try:
+            readers[package] = metadata.version(package) if present(package.replace("-", "_")) else None
+        except metadata.PackageNotFoundError:
+            readers[package] = None
+    converter = os.getenv("VCD2FST_BIN") or "vcd2fst"
+    tk = present("tkinter") and present("_tkinter")
+    display = bool(os.getenv("DISPLAY"))
+    hints = []
+    if not tk or not display:
+        hints.append("GUI 需要当前解释器的 Tkinter 和可用的 X11 DISPLAY。")
+    if not all(readers.values()):
+        hints.append("原始波形分析可用 Python 3.11 运行 ./install.sh --wave，或安装锁定的波形依赖。")
+    if not shutil.which(converter):
+        hints.append("Wave MCP 读取 VCD 需要 GTKWave 的 vcd2fst，可设置 VCD2FST_BIN。")
+    if not paired:
+        hints.append("离线规划和日志分析可用。执行作业需要配套 Linux 包或 make build-console。")
+    if not os.access("/usr/bin/python3.9", os.X_OK):
+        hints.append("执行受控作业的站点需要 /usr/bin/python3.9。")
+    return dict(tkinter=tk, display_configured=display, waveform_packages=readers,
+                vcd2fst=bool(shutil.which(converter)), hints=hints)
+
+
 def run(args):
     action = args.action
     if action == "wave-record":
@@ -104,6 +138,7 @@ def run(args):
             },
             api_configured=bool(os.getenv("DFT_API_URL") and os.getenv("DFT_API_MODEL")),
             api_key_present=bool(os.getenv("DFT_API_KEY")),
+            optional=optional_components(bool(versions)),
             live_checks=False,
         )
     if action == "guide":

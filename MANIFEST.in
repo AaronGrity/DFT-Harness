@@ -1,0 +1,9 @@
+include harness/build.py harness/modules.txt harness/examples.sha256 harness/flow.csv
+include harness/QUICKSTART.md harness/OWNER.md harness/HOSTS.md
+recursive-include harness/dft_agent *.py
+recursive-include harness/skills/tessent-dft-assistant *.md *.yaml
+recursive-include harness/profiles *.json
+recursive-include harness/examples *.json *.csv
+recursive-include harness/workbench *.json
+include harness/integrations/wave-mcp/c27.py
+recursive-include harness/integrations/wave-mcp *.json *.vcd *.sv *.log *.exit *.sdf

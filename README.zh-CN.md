@@ -18,6 +18,18 @@
 
 > 如果这个案例对你有用，欢迎点个 **★ Star**，也可以[分享我们漏掉的场景](CONTRIBUTING.md#参与改进)或[参与代码评审](CONTRIBUTING.md#参与代码评审)。
 
+## 安装
+
+在 Linux 上准备 Python 3.9+，从源码根目录执行以下命令即可把核心 CLI 安装到当前用户目录。无需联网、pip、Rust 或管理员权限。
+
+```sh
+./install.sh --offline
+export PATH="$HOME/.local/bin:$PATH"
+dft doctor
+```
+
+也可直接运行 `./dft`，或在虚拟环境里用 `python -m pip install .` 安装。需要预编译监督器时，请查看 [Releases](https://github.com/AaronGrity/DFT-Harness/releases) 中的 Linux 压缩包。真实波形分析和离线依赖见[安装与离线部署](docs/development.md#安装与离线部署)。
+
 ## 快速上手
 
 在仓库根目录运行以下命令。只需 **Linux 和 Python 3.9+** 标准库。案例使用自带的合成数据，无需 EDA 许可或真实工程。

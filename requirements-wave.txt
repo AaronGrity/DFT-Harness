@@ -1,0 +1,2 @@
+# Install with --require-hashes --only-binary=:all: on CPython 3.11.
+-r harness/integrations/wave-mcp/requirements.txt

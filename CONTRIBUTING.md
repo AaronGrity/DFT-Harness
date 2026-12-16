@@ -2,6 +2,8 @@
 
 [中文指南](#参与改进) · [Getting started](README.md) · [Architecture](ARCHITECTURE.md) · [License](LICENSE)
 
+Please follow our [code of conduct](CODE_OF_CONDUCT.md). Report suspected vulnerabilities [privately](SECURITY.md).
+
 ## Share a case
 
 A single synthetic log line can expose a parser bug. On GitHub, choose **Issues → New issue**. English and Chinese are welcome.
@@ -36,13 +38,17 @@ Other places to contribute include [C4 grouping](harness/tests/console/test_ligh
 1. **Reproduce the behavior.** Include the command, tool version if relevant, expected result and actual result. Only use synthetic inputs written from scratch. Do not rename or excerpt real designs, reports, hashes or vendor examples. For example, the [C27 case](README.md) compares a reset pulse with a control trace.
 2. **Protect design data.** Use only material you have permission to publish. Keep customer netlists, real waveforms, tool manuals, site paths, credentials and job archives out of issues, screenshots and commits.
 3. **Verify the change.** For a bug fix, add a regression that fails before the fix. Run `make test-smoke` from the repository root on Linux with Python 3.9+. See the [build guide](docs/development.md) for Rust and optional integrations. Documentation fixes can include the command or link you checked.
-4. **Open a pull request.** Explain what changed, what you tested and any checks you could not run. Distinguish a synthetic test from a result obtained with a licensed EDA tool.
+4. **Open a pull request.** Fork the repository, push your changes to a branch in your fork and open a PR against `main`. Explain what changed, what you tested and any checks you could not run. Distinguish a synthetic test from a result obtained with a licensed EDA tool.
 
-Internal modifications can stay private. Please submit only contributions you are authorized to offer under the [Sustainable Use License 1.0](LICENSE). Keep existing license and attribution notices and clearly mark modified copies.
+GitHub Actions runs `make test-smoke` on each PR. First-time contributors may need to wait for a maintainer to approve the run. Before merging a community contribution, the maintainer reviews the latest changes, checks that **DFT smoke tests** passed and resolves outstanding review threads. Push follow-up commits to the same branch to update your PR.
+
+Only submit contributions you are authorized to offer under the [Apache License 2.0](LICENSE). Retain applicable third-party license and attribution notices.
 
 ## 参与改进
 
 [中文首页](README.zh-CN.md) · [按改动找代码](ARCHITECTURE.md#按改动找代码) · [构建与验证](docs/development.md)
+
+请遵守[社区行为准则](CODE_OF_CONDUCT.md)。发现潜在安全漏洞时，请按[安全报告指南](SECURITY.md)私下提交。
 
 一行合成日志也能帮我们找出解析错误。在 GitHub 选择 **Issues → New issue**，中文和英文都欢迎。
 
@@ -65,6 +71,8 @@ Internal modifications can stay private. Please submit only contributions you ar
 1. **复现问题。** 写清命令、相关工具版本、预期结果和实际结果。只提交从零构造的合成日志、波形或工程描述。请勿改名使用或摘录真实项目、摘要和厂商示例。[查看复验步骤](docs/development.md#示例来源与复验)。可以参考[首页的 C27 案例](README.zh-CN.md)，分别给出有复位脉冲和无脉冲的结果。
 2. **保护工程资料。** 只提交有权公开的内容。请勿在 Issue、截图或提交记录中包含客户网表、真实波形、商业工具手册、现场路径、凭据或作业归档。
 3. **验证改动。** 修复缺陷时，补一个能在修复前复现问题的测试。在 Linux 和 Python 3.9+ 环境下，从仓库根目录运行 `make test-smoke`。修改文档时，说明检查过的命令或链接即可。
-4. **提交 PR。** 说明改动、测试结果和未验证的范围。请区分合成测试和实际调用商业 EDA 工具得到的结果。
+4. **提交 PR。** 先 Fork 仓库，把改动推送到自己 Fork 的分支，再向本仓库的 `main` 提交 PR。说明改动、测试结果和未验证的范围。请区分合成测试和实际调用商业 EDA 工具得到的结果。
 
-内部改动可以保留在公司。向项目提交贡献前，请确认有权按[项目许可证](LICENSE)提供相关内容。保留原许可和署名声明，并显著标明对副本的修改。
+GitHub Actions 会为每个 PR 运行 `make test-smoke`。首次贡献可能需要等待维护者批准运行。合并社区贡献前，维护者会审核最新改动，确认 **DFT smoke tests** 通过并处理完审核意见。如需修改，继续推送到原分支即可更新 PR。
+
+提交前，请确认有权按 [Apache License 2.0](LICENSE) 提供相关内容，并保留适用的第三方许可和署名声明。

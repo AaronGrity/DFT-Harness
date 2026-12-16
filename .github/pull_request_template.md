@@ -6,6 +6,11 @@
 <!-- Which engineering task or Issue motivated the change? What changes for the user? -->
 <!-- 关联的工程问题或 Issue 是什么？改动后使用者会看到什么差别？ -->
 
+## Review focus / 希望评审者帮忙核对什么
+
+<!-- Ask one concrete question and link the relevant file or test. For example, can the new C4 grouping count a shared endpoint twice? -->
+<!-- 提一个具体问题，附上相关文件或测试链接。例如，新的 C4 分组会不会重复统计共享端点？ -->
+
 ## Verification / 如何验证
 
 <!-- Give the command or UI steps and the observed result. For a fix, show what failed before. For docs, list the links or commands checked. -->

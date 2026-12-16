@@ -16,7 +16,19 @@
 
 **重叠组确实出现了脉冲。** 1045 ps 时复位脚拉高，8 ps 后 Q 拉低。对照组在同一窗口内没有观察到脉冲。这条 DRC 仍需工程师复核。
 
-> 如果这个案例对你有用，欢迎点个 **★ Star**，或[分享我们漏掉的场景](CONTRIBUTING.md#参与改进)，一起补上回归测试。
+> 如果这个案例对你有用，欢迎点个 **★ Star**，也可以[分享我们漏掉的场景](CONTRIBUTING.md#参与改进)或[参与代码评审](CONTRIBUTING.md#参与代码评审)。
+
+## 安装
+
+在 Linux 上准备 Python 3.9+，从源码根目录执行以下命令即可把核心 CLI 安装到当前用户目录。无需联网、pip、Rust 或管理员权限。
+
+```sh
+./install.sh --offline
+export PATH="$HOME/.local/bin:$PATH"
+dft doctor
+```
+
+也可直接运行 `./dft`，或在虚拟环境里用 `python -m pip install .` 安装。需要预编译监督器时，请查看 [Releases](https://github.com/AaronGrity/DFT-Harness/releases) 中的 Linux 压缩包。真实波形分析和离线依赖见[安装与离线部署](docs/development.md#安装与离线部署)。
 
 ## 快速上手
 
@@ -114,6 +126,8 @@ printf '%s\n' "$host_dir"
 [构建与升级](docs/development.md) · [按改动找代码](ARCHITECTURE.md#按改动找代码) · [术语](GLOSSARY.md) · [验证边界](harness/VALIDATION.md)
 
 ## 一起改进下一个版本
+
+**欢迎加入代码评审。** 在[开放的 PR](https://github.com/AaronGrity/DFT-Harness/pulls) 中挑一个熟悉的问题。比如，改动能否检出复位脉冲，同时让对照组保持不变？核对这一点，留下一条中文或英文评论就很有帮助。[第一次如何评审](CONTRIBUTING.md#参与代码评审) · [报名参与后续评审](https://github.com/AaronGrity/DFT-Harness/issues/new?template=03-reviewer.yml)
 
 日志解析错了、波形跳变漏了、流程少了一条依赖？欢迎用中文或英文[提交一个合成案例](CONTRIBUTING.md#参与改进)。如果已有相同 Issue，可以补充反例，或试用修复并反馈结果。企业可以自行决定是否分享内部改动。
 

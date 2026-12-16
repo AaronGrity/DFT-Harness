@@ -1,0 +1,41 @@
+name: Volunteer reviewer / 报名参与评审
+description: Let maintainers know which pull requests you would like to review. 告诉维护者你愿意评审哪些改动。
+title: "[Reviewer] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Keep `[Reviewer]` in the title and add a topic. This Issue is public. Your GitHub username is enough.
+        Leave out contact details, employer names, design data and logs. Close the Issue to stop future invitations.
+        请在标题中保留 `[Reviewer]` 并写上方向。报名公开可见，使用 GitHub 用户名即可。
+        请勿填写联系方式、公司名称、设计资料或日志。关闭此 Issue 即可停止接收新的邀请。
+  - type: dropdown
+    id: topics
+    attributes:
+      label: Review topics / 评审方向
+      description: Pick one or more. 可多选。
+      multiple: true
+      options:
+        - DRC and log analysis / 规则与日志分析
+        - ATPG and coverage / 图样与覆盖率
+        - Simulation and waveforms / 仿真与波形
+        - Flow planning and Tcl / 流程规划与脚本
+        - Hierarchical and multi-die DFT / 层次化与多裸片测试
+        - Agent and MCP integrations / 智能体与工具接入
+        - Python and Rust / 代码与运行环境
+        - CLI and GUI / 命令行与图形界面
+        - Documentation and translation / 文档与翻译
+    validations:
+      required: true
+  - type: input
+    id: preferences
+    attributes:
+      label: Preferences / 偏好（选填）
+      placeholder: "Chinese or English, happy to check test cases / 中英文都可以，愿意帮忙检查测试用例"
+  - type: checkboxes
+    id: invitations
+    attributes:
+      label: Review invitations / 评审邀请
+      options:
+        - label: Maintainers may mention me on relevant PRs while this Issue is open. 在此 Issue 开放期间，维护者可以在相关 PR 中提及我。
+          required: true

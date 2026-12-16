@@ -1,0 +1,89 @@
+name: Verify and package
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cli:
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        python: ['3.9', '3.11']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Test source and offline installation
+        run: |
+          export DFT_PYTHON="$(command -v python)"
+          make test-smoke PYTHON="$DFT_PYTHON"
+      - name: Build and test Python wheel
+        run: |
+          python -m pip wheel --no-deps -w dist .
+          python -m venv "$RUNNER_TEMP/client"
+          "$RUNNER_TEMP/client/bin/python" -m pip install --no-index dist/*.whl
+          "$RUNNER_TEMP/client/bin/dft" doctor
+          "$RUNNER_TEMP/client/bin/dft" --plain --example flat --view wave --select drc-overlap
+      - name: Check optional readers offline
+        if: matrix.python == '3.11'
+        run: |
+          python -m pip download --only-binary=:all: --require-hashes -r requirements-wave.txt -d "$RUNNER_TEMP/wheels"
+          DFT_PYTHON="$(command -v python)" ./install.sh --wave --offline --wheelhouse "$RUNNER_TEMP/wheels" --prefix "$RUNNER_TEMP/analysis"
+          "$RUNNER_TEMP/analysis/bin/dft" doctor
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.python == '3.11'
+        with:
+          name: python-wheel
+          path: dist/*.whl
+          if-no-files-found: error
+
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.9'
+      - name: Test and build locked supervisor
+        run: |
+          cargo fetch --locked --manifest-path supervisor/Cargo.toml
+          make test-rust
+          export RUSTFLAGS="--remap-path-prefix=$HOME/.cargo=/cargo --remap-path-prefix=$GITHUB_WORKSPACE=/source"
+          cargo build --locked --offline --release --manifest-path supervisor/Cargo.toml
+          ./packaging/release.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-x86_64
+          path: dist/*.tar.gz*
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [cli, linux]
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish verified tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          sha256sum -c ./*.tar.gz.sha256
+          sha256sum ./*.whl ./*.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes ./*.whl ./*.tar.gz SHA256SUMS

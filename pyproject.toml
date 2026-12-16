@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77,<83", "wheel>=0.45,<0.47"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dft-harness"
+version = "0.1.0"
+description = "Offline-first DFT checks and flow planning for Siemens Tessent"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.txt"]
+dependencies = []
+classifiers = ["Operating System :: POSIX :: Linux"]
+
+[project.optional-dependencies]
+wave = ["wave-mcp==1.1.1", "mcp==2.3.0", "pywellen==0.25.7", "pyslang==12.2.0"]
+
+[project.scripts]
+dft = "dft_harness:main"
+
+[tool.setuptools]
+packages = ["dft_harness"]
+package-dir = {"" = "packaging"}
+include-package-data = false

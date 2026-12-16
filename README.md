@@ -119,8 +119,8 @@ Found a log format we misread, a missed waveform transition or a missing flow de
 
 ## License
 
-DFT Harness is **source-available** under the [Sustainable Use License 1.0](LICENSE) (SUL-1.0). You can use and modify it for your own internal business, personal or non-commercial purposes. A chip team can use it in-house to design chips it sells.
+DFT Harness is open source under the [Apache License, Version 2.0](LICENSE) (Apache-2.0). You can use, modify and distribute it, including for commercial purposes.
 
-You may share the software with others only free of charge for non-commercial purposes. Include the license, retain notices and prominently mark modified copies. Selling a fork or charging for hosted access requires separate permission. See [third-party notices](THIRD_PARTY_NOTICES.txt) for the bundled font and Rust dependencies.
+When redistributing the software, include the license, retain applicable notices and prominently mark files you changed. See [third-party notices](THIRD_PARTY_NOTICES.txt) for the bundled font and Rust dependencies.
 
 DFT Harness is an independent project. Your site supplies commercial EDA tools and licenses. Job execution requires separate approval. Engineering signoff stays with the project team.

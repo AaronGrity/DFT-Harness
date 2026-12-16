@@ -62,7 +62,7 @@ make build-console
 
 ## 发布时核对许可
 
-单文件 `dft.pyz` 内置项目的 [Sustainable Use License 1.0](../LICENSE)。配套安装还会在根目录放置 `LICENSE` 和 [THIRD_PARTY_NOTICES.txt](../THIRD_PARTY_NOTICES.txt)，并保留 `fonts/NOTICE` 与 `fonts/LICENSE-APACHE`。这些外部文件都纳入 `SHA256SUMS`。`dft connect` 创建的技能目录和离线工作台导出的独立页面也附带项目许可。
+单文件 `dft.pyz` 内置项目的 [Apache 许可证 2.0](../LICENSE)。配套安装还会在根目录放置 `LICENSE` 和 [THIRD_PARTY_NOTICES.txt](../THIRD_PARTY_NOTICES.txt)，并保留 `fonts/NOTICE` 与 `fonts/LICENSE-APACHE`。这些外部文件都纳入 `SHA256SUMS`。`dft connect` 创建的技能目录和离线工作台导出的独立页面也附带项目许可。
 
 更新 Rust 依赖、工具链或发布目标时，使用 `cargo metadata --locked --offline --filter-platform x86_64-unknown-linux-gnu --format-version 1 --manifest-path supervisor/Cargo.toml` 核对依赖，按实际目标替换平台名。同步检查依赖附带的授权文本、额外声明、内嵌库和链接的运行库。
 

@@ -2,7 +2,7 @@ DFT Harness
 Third-party notices
 ===================
 
-Project code is covered by the Sustainable Use License 1.0 in LICENSE.
+Project code is covered by the Apache License, Version 2.0 in LICENSE.
 Third-party components retain their own licenses.
 
 Droid Sans Fallback

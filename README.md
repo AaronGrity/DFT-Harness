@@ -4,7 +4,7 @@
 
 **An AI agent harness for chip design-for-test (DFT) with Siemens Tessent.** Trace DRC violations to log lines, check ATPG coverage by fault model, and draft flows over SSH.
 
-**Run local checks without a model or API key.** If you use Codex or Pi, the read-only MCP server lets your agent query evidence your team approves. The [host guide](harness/HOSTS.md) also covers an on-premises Qwen endpoint.
+**Recommended integration is through an existing agent host.** Codex, Pi and Claude Code provide the model and conversation. DFT Harness supplies the DFT Skill, read-only MCP tools and evidence boundary. The built-in API is an explicit secondary path for approved model requests. The [host guide](harness/HOSTS.md) also covers an on-premises Qwen endpoint.
 
 All bundled examples, logs and waveforms are synthetic. They come from fixtures and small testbenches written for this repository. [Reproduce the examples](docs/development.md#示例来源与复验).
 
@@ -106,7 +106,7 @@ The project model covers flat and hierarchical chips, 2.5D chiplets and 3D stack
 
 ## Connect an agent
 
-`dft connect` writes Codex and Pi configuration plus a [DFT Skill](harness/skills/tessent-dft-assistant/SKILL.md) into a new directory. Try the synthetic test access mechanism (TAM) case from the checkout root.
+`dft connect` writes Codex, Pi and Claude Code MCP configuration plus a [DFT Skill](harness/skills/tessent-dft-assistant/SKILL.md) into a new directory. Use the host agent as the primary model interface. Try the synthetic test access mechanism (TAM) case from the checkout root.
 
 ```sh
 host_dir="$(mktemp -d)/dft-host"
@@ -115,13 +115,19 @@ host_dir="$(mktemp -d)/dft-host"
 printf '%s\n' "$host_dir"
 ```
 
-Review `.codex/config.toml` and `.pi/mcp.json` before enabling them. Once the [host is connected](harness/HOSTS.md), try this prompt.
+Review `.codex/config.toml`, `.pi/mcp.json` and `.mcp.json` before enabling them. Open the generated directory with Codex, Pi or Claude Code, then confirm the DFT MCP server in that host. Once the [host is connected](harness/HOSTS.md), try this prompt.
+
+| Host | Start from the generated directory | Check the DFT MCP server |
+| --- | --- | --- |
+| Codex | `codex` | `codex mcp list` or `/mcp` |
+| Pi | `pi` | `pi mcp list` |
+| Claude Code | `claude` | `claude mcp list` or `/mcp` |
 
 > Use `dft_recommend` to investigate `TAM retarget FIR_2`. Cite the evidence and tell me what to check first.
 
 The expected finding is `E1` on path `p2`. Check the selection register update before investigating the core patterns.
 
-For a real design, supply a project profile and an approved disclosure policy. The policy limits which fields the MCP server can return. The host’s own tools have separate permissions.
+For a real design, supply a project profile and an approved disclosure policy. The policy limits which fields the MCP server can return. The host’s own tools have separate permissions. Do not commit a generated connection directory that contains site-specific paths or authorization material.
 
 ## Build and verify
 

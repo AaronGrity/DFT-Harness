@@ -4,7 +4,7 @@
 
 **面向芯片可测性设计（DFT）的 AI Agent Harness，支持 Siemens Tessent。** 通过 SSH 搭建测试流程，从 DRC 告警定位到日志原文，按故障模型核对 ATPG 覆盖率。
 
-**本地检查无需大模型或 API 密钥。** Codex 和 Pi 可通过只读 MCP 服务查询团队批准披露的证据。也可[接入内网 Qwen](harness/HOSTS.md)。
+**推荐通过已有的 Agent 宿主接入。** Codex、Pi 和 Claude Code 提供模型与对话能力，DFT Harness 提供 DFT Skill、只读 MCP 工具和证据边界。内置 API 作为需要显式授权时的备用模型通道。也可[接入内网 Qwen](harness/HOSTS.md)。
 
 随附的示例工程、日志和波形均由本项目自行构造。用自己的设计时，请通过 `-p` 指定工程描述。[查看示例来源与复验步骤](docs/development.md#示例来源与复验)。
 
@@ -106,7 +106,7 @@ review="$(mktemp -d)/review"
 
 ## 接入已有 Agent
 
-`dft connect` 会在新目录中生成 Codex、Pi 配置和配套的 [DFT Skill](harness/skills/tessent-dft-assistant/SKILL.md)。在仓库根目录可以先用合成的测试访问机制（TAM）案例试用。
+`dft connect` 会在新目录中生成 Codex、Pi 和 Claude Code 的 MCP 配置，以及配套的 [DFT Skill](harness/skills/tessent-dft-assistant/SKILL.md)。推荐把生成目录作为 Agent 宿主的工作目录。在仓库根目录可以先用合成的测试访问机制（TAM）案例试用。
 
 ```sh
 host_dir="$(mktemp -d)/dft-host"
@@ -115,13 +115,19 @@ host_dir="$(mktemp -d)/dft-host"
 printf '%s\n' "$host_dir"
 ```
 
-启用前先检查生成的 `.codex/config.toml` 和 `.pi/mcp.json`。按[接入指南](harness/HOSTS.md)配置好宿主后，可以这样问。
+启用前先检查生成的 `.codex/config.toml`、`.pi/mcp.json` 和 `.mcp.json`。可以用 Codex、Pi 或 Claude Code 打开生成目录，再按[接入指南](harness/HOSTS.md)确认 DFT MCP 服务后提问。
+
+| 宿主 | 在生成目录中启动 | 检查 DFT MCP 服务 |
+| --- | --- | --- |
+| Codex | `codex` | `codex mcp list` 或 `/mcp` |
+| Pi | `pi` | `pi mcp list` |
+| Claude Code | `claude` | `claude mcp list` 或 `/mcp` |
 
 > 请用 `dft_recommend` 查一下 TAM 的 `FIR_2` 为什么无法重定向，给出证据编号和第一项检查。
 
 预期结果指向路径 `p2` 的证据 `E1`。先检查选择寄存器是否正确更新，再查核内图样。
 
-接入真实工程时，需要指定工程描述和已批准的披露策略。MCP 服务只提供允许披露的字段和只读工具。宿主自带工具的权限需要单独核对。
+接入真实工程时，需要指定工程描述和已批准的披露策略。MCP 服务只提供允许披露的字段和只读工具。宿主自带工具的权限需要单独核对。不要把含有现场路径或授权材料的生成目录提交到公共仓库。
 
 ## 构建与验证
 

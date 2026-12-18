@@ -1,4 +1,4 @@
-"""Create project-local Codex and Pi connections without installing or starting an agent.
+"""Create project-local Codex, Pi and Claude Code connections without installing or starting an agent.
 
 The host chooses the LLM, prompts and session policy. This process owns the
 read-only DFT tool boundary. A separate path handles all native execution.
@@ -130,8 +130,13 @@ def _files(argv, names):
             }
         }
     }
+    # Claude Code's project-level schema is intentionally kept to its
+    # documented stdio fields. Pi's private settings retain the host-specific
+    # exposure and timeout controls above.
+    claude_settings = {"mcpServers": {"dft": {"type": "stdio", "command": python, "args": cmd}}}
     output = {
         ".pi/mcp.json": _content(settings),
+        ".mcp.json": _content(claude_settings),
         ".codex/config.toml": toml,
         "models.example.json": _content(models),
         ".agents/" + SKILL + "/LICENSE": resources.project_license(),

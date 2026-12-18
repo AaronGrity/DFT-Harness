@@ -52,7 +52,11 @@ class Release(unittest.TestCase):
                 capture_output=True, cwd=design, env=env, check=True, timeout=20,
             )
             pi = json.loads((design / "hosts/.pi/mcp.json").read_bytes())["mcpServers"]["dft"]
+            claude = json.loads((design / "hosts/.mcp.json").read_bytes())["mcpServers"]["dft"]
             codex = (design / "hosts/.codex/config.toml").read_text(encoding="utf-8")
+            self.assertEqual(claude["type"], "stdio")
+            self.assertEqual(claude["command"], pi["command"])
+            self.assertEqual(claude["args"], pi["args"])
             for value in (str(moved / "console/dft.pyz"), str(moved / "runtime/env/bin/python")):
                 self.assertIn(value, [pi["command"], *pi["args"]])
                 self.assertIn(value, codex)

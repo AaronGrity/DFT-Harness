@@ -22,7 +22,7 @@ def register_hosts(sub):
     from dft_agent.mcp.hosts import FILES
 
     parser = sub.add_parser(
-        "connect", help="Create a new local Codex / Pi work directory with shared DFT skills"
+        "connect", help="Create a new local Codex / Pi / Claude Code work directory with shared DFT skills"
     )
     parser.add_argument("--out", type=Path, required=True, help="new directory, never an existing project")
     parser.add_argument("--example", action="store_true", help="use only the fixed synthetic TAM case")

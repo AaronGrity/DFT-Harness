@@ -15,9 +15,20 @@ cd dft-lab
 
 检查 `.codex/config.toml`、`.agents/skills/tessent-dft-assistant/` 后，在这个目录打开已获准的 Codex。依据现场规则处理项目的信任提示。在已信任的项目中使用 `codex mcp list` 或会话中的 `/mcp` 确认 dft 服务。可用 `$tessent-dft-assistant` 显式选择技能，再输入问题。项目级配置的生效取决于客户端版本、项目根目录、信任与组织策略。
 
+### Claude Code
+
+检查 `.mcp.json`、`.agents/skills/tessent-dft-assistant/` 后，在这个目录启动已获准的 Claude Code。项目级 `.mcp.json` 使用标准 `mcpServers` 配置，首次启用时按 Claude Code 的工作区提示审核连接。用下面的命令检查服务状态。
+
+```sh
+claude mcp list
+claude mcp get dft
+```
+
+进入会话后使用 `/mcp` 确认 `dft` 已连接，再输入与 Codex 相同的 DFT 问题。Claude Code 的项目级 MCP 配置会影响共享目录，生成目录中的命令和路径应先由工程师审核。需要临时启用时，也可以把 `.mcp.json` 中 `mcpServers.dft` 对象交给 `claude mcp add-json dft`，不要把站点披露文件或密钥放入命令行。
+
 ### Pi 与内网模型
 
-在受信任目录用 `pi mcp list` 检查 .pi/mcp.json。检查项目技能和服务器的可执行路径后，再按本站流程建立信任。宿主自带的其他工具需要另行限制。使用支持 MCP 工具调用的获准模型。若站点有 OpenAI Chat Completions 兼容的 Qwen API，可参考 `models.example.json`。在受保护的用户配置目录按 Pi 的模型规范合并 providers.intranet。将 baseUrl 改为获准的 API 根地址，例如以 /v1 结尾，填写真实模型 ID 与上下文限制。凭据从受控环境变量 DFT_INTRANET_KEY 读取。生成器不会加载该示例或向配置写入密钥。
+在受信任目录用 `pi mcp list` 检查 `.pi/mcp.json`。检查项目技能和服务器的可执行路径后，再按本站流程建立信任。宿主自带的其他工具需要另行限制。使用支持 MCP 工具调用的获准模型。若站点有 OpenAI Chat Completions 兼容的 Qwen API，可参考 `models.example.json`。在受保护的用户配置目录按 Pi 的模型规范合并 providers.intranet。将 baseUrl 改为获准的 API 根地址，例如以 /v1 结尾，填写真实模型 ID 与上下文限制。凭据从受控环境变量 DFT_INTRANET_KEY 读取。生成器不会加载该示例或向配置写入密钥。
 
 ```sh
 pi --model intranet/replace-with-site-qwen-id -ne -e builtin:mcp --tools 'mcp__dft__*' --no-session

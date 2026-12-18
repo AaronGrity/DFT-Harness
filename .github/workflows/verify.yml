@@ -42,7 +42,7 @@ jobs:
           DFT_PYTHON="$(command -v python)" ./install.sh --wave --offline --wheelhouse "$RUNNER_TEMP/wheels" --prefix "$RUNNER_TEMP/analysis"
           "$RUNNER_TEMP/analysis/bin/dft" doctor
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: matrix.python != '3.9'
+        if: matrix.python == '3.11'
         with:
           name: python-wheel
           path: dist/*.whl

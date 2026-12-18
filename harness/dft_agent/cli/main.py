@@ -249,6 +249,8 @@ def main():
             states = [s["status"] for s in result.get("stages", [])] + [result.get("log_status")]
             if "FAIL" in states:
                 return 1
+            if args.action == "debug" and result.get("debug_session", {}).get("decision") == "BLOCKED":
+                return 2
             if (
                 None in states[:-1]
                 or "BLOCKED" in states

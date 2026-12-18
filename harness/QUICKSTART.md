@@ -80,13 +80,13 @@ python3.9 -IB dft.pyz connect --out dft-host -p "$PROFILE" --root "$ROOT_DIR" \
 
 ## 调试版本的只读扩展
 
-首错明细见 `debug 日志` 的 pattern_debug。比较报告和时间单位完整时，使用 `diagnose-pattern 日志 --case 清单 --netlist 网表 --wave 失败波形 --reference 正常波形 --sdf 已核实的切片`。根据清单选择参考波形及延时文件。查 first、scan_cell、captures、hypotheses、timing、recheck。MCP 启动时提供 --log 和 --pattern-case，显式授权 dft_diagnose_mismatch，再无参数调用。结果保留 OPEN。独立查询使用 Python 3.11 的调试环境，示例在 integrations/wave-mcp/pattern。详见 PATTERN.md。
+首错明细见 `debug 日志` 的 pattern_debug。比较报告和时间单位完整时，使用 `diagnose-pattern 日志 --case 清单 --netlist 网表 --wave 失败波形 --reference 正常波形 --sdf 已核实的切片`。根据清单选择参考波形及延时文件。查 first、scan_cell、captures、hypotheses、timing、recheck。MCP 启动时提供 --log 和 --pattern-case，显式授权 dft_diagnose_mismatch，再无参数调用。结果保留 OPEN。独立查询使用 Python 3.10 或 3.11 的调试环境，示例在 integrations/wave-mcp/pattern。详见 PATTERN.md。
 
 独立的 X 传播查询使用 `trace-x --case 清单 --netlist 网表 --wave 波形`。从目标首段 X 出发，按相应输入时刻和门延时回溯。查看 candidates、steps、masked 和 opened_by。证据编号仅在本次调查中有效。若 X 已存在于窗口起点，则扩大时间窗，不能将该时刻当作 X 的起因。给 MCP 预先绑定 `--x-case` 可提供无参数的 dft_trace_x 工具。详见调试包 XTRACE.md。
 
 用 `python3.9 -IB dft.pyz debug stage.log` 读取本次日志与同名 .exit。含详细报告时，drc_findings 返回 C2 的不可达时钟、C3 的源端与报错端或 C27 的负载和上游驱动。按日志摘要和编号共同指定对象，编号只在该日志中有效。drc_truncated 为 true 或明细不完整时先取回报告。c27_comparison 只对同一设计范围下不同模式的完整对象集合做比较。
 
-可选 `debug 日志 --case 清单 --netlist 网表 --library 库` 需要单独的 Python 3.11 和 pyslang 环境。加入 `--wave 波形` 时，按清单指定的寄存器和时间窗交叉复核，默认读 Wave MCP 与 Wellen。仅分析工程师准备的自包含输入。工具无法判断是否应豁免 DRC。当前工作台发行目录已包含这些功能，原试点发行包保留历史状态。
+可选 `debug 日志 --case 清单 --netlist 网表 --library 库` 需要单独的 Python 3.10 或 3.11 和 pyslang 环境。加入 `--wave 波形` 时，按清单指定的寄存器和时间窗交叉复核，默认读 Wave MCP 与 Wellen。仅分析工程师准备的自包含输入。工具无法判断是否应豁免 DRC。当前工作台发行目录已包含这些功能，原试点发行包保留历史状态。
 
 ## 安装后先离线使用
 

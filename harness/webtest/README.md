@@ -53,7 +53,7 @@ TMPDIR="$LAB" python3.9 -IB harness/webtest/clients.py "$LAB/install/dft.pyz"
 
 ## 4　可选波形集成
 
-用 `harness/integrations/wave-mcp/DEBUG.md` 说明的方式准备独立 Python 3.11 环境、已锁定的波形库以及受信任的 `vcd2fst`。`WAVE_PY` 和 `VCD2FST_BIN` 均为绝对路径。
+用 `harness/integrations/wave-mcp/DEBUG.md` 说明的方式准备独立 Python 3.10 或 3.11 环境、已锁定的波形库以及受信任的 `vcd2fst`。`WAVE_PY` 和 `VCD2FST_BIN` 均为绝对路径。
 
 ```sh
 export VCD2FST_BIN

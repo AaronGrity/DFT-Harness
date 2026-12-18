@@ -27,6 +27,29 @@ class DebugSession(unittest.TestCase):
         self.assertIn("C27", output)
         self.assertIn("下一步", output)
 
+
+    def test_failed_investigation_returns_blocked_exit(self):
+        result = subprocess.run(
+            [sys.executable, "-EsB", ROOT / "agent.py", "debug", str(LOG),
+             "--x-case", str(ROOT / "integrations/wave-mcp/xtrace/single.json"),
+             "--netlist", str(ROOT / "integrations/wave-mcp/xtrace/chip.sv"),
+             "--wave", str(ROOT / "integrations/wave-mcp/xtrace/single.vcd"),
+             "--format", "text"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("INCONCLUSIVE", result.stdout)
+
+    def test_case_keeps_legacy_top_level_investigation(self):
+        raw = subprocess.run(
+            [sys.executable, "-EsB", ROOT / "agent.py", "debug", str(LOG),
+             "--case", str(ROOT / "integrations/wave-mcp/reset/trace.json"),
+             "--netlist", str(ROOT / "integrations/wave-mcp/reset/chip.sv")],
+            capture_output=True, text=True,
+        )
+        result = json.loads(raw.stdout)
+        self.assertIn("investigation", result)
+
     def test_session_json_has_bounded_evidence(self):
         result = json.loads(self.run_cli("--session").stdout)
         session = result["debug_session"]

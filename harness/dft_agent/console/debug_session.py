@@ -21,6 +21,7 @@ CATEGORY_ACTIONS = {
     "TSDB": "核对生产者阶段、design_id、TSDB 路径和所需 view。",
     "CRASH": "保留原始退出码和日志，隔离重试目录后检查工具崩溃证据。",
     "EXIT": "补齐同一次执行的 .exit 文件，避免把其他重试结果拼入本次调查。",
+    "FILTERED": "核对保存图样数、仿真图样数和 ATPG 总数，分开记录串行与并行范围。",
 }
 
 
@@ -136,7 +137,11 @@ def analyze(args):
             "修复建议需要工程师批准，命令不会修改设计或执行 EDA 作业。",
         ],
     }
-    return dict(report, debug_session=session)
+    output = dict(report, debug_session=session)
+    # Preserve the pre-session debug contract for callers that supplied --case.
+    if investigation:
+        output["investigation"] = investigation["result"]
+    return output
 
 
 def render_text(result):

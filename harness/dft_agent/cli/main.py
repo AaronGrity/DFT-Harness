@@ -35,7 +35,7 @@ def optional_components(paired):
     if not tk or not display:
         hints.append("GUI 需要当前解释器的 Tkinter 和可用的 X11 DISPLAY。")
     if not all(readers.values()):
-        hints.append("原始波形分析可用 Python 3.11 运行 ./install.sh --wave，或安装锁定的波形依赖。")
+        hints.append("原始波形分析可用 Python 3.10 或 3.11 运行 ./install.sh --wave，或安装对应锁定的波形依赖。")
     if not shutil.which(converter):
         hints.append("Wave MCP 读取 VCD 需要 GTKWave 的 vcd2fst，可设置 VCD2FST_BIN。")
     if not paired:
@@ -165,12 +165,9 @@ def run(args):
 
         return inspect_x(args, args.case)
     if action == "debug":
-        result = read_log(args.log, verbose=True)
-        if args.case or args.netlist or args.library or args.wave:
-            from dft_agent.wave.c27_trace import investigate
+        from dft_agent.console.debug_session import analyze
 
-            result["investigation"] = investigate(args, result)
-        return result
+        return analyze(args)
     if action == "lookup":
         from dft_agent.advice.reference import lookup
 
@@ -229,7 +226,20 @@ def main():
             else:
                 print(json.dumps(result, ensure_ascii=False, indent=2))
             return 2 if missing else 0
-        if isinstance(result, str):
+        if args.action == "debug":
+            from dft_agent.console.debug_session import render_text
+
+            if args.out:
+                if args.out.exists():
+                    raise ValueError("debug report already exists")
+                args.out.parent.mkdir(parents=True, exist_ok=True)
+                args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            if args.format == "text":
+                print(render_text(result), end="")
+            elif not args.out:
+                payload = result if args.session else {k: v for k, v in result.items() if k != "debug_session"}
+                print(json.dumps(payload, ensure_ascii=False, indent=2))
+        elif isinstance(result, str):
             print(result, end="")
         elif result is not None:
             print(json.dumps(result, ensure_ascii=False, indent=2))

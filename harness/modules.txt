@@ -34,6 +34,7 @@ dft_agent/cli/recommend.py
 dft_agent/cli/supervise.py
 dft_agent/console/__init__.py
 dft_agent/console/canvas.py
+dft_agent/console/debug_session.py
 dft_agent/console/desktop.py
 dft_agent/console/facts.py
 dft_agent/console/inputs.py

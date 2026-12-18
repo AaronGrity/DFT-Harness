@@ -174,6 +174,14 @@ def parser():
             cmd.add_argument("directory", type=Path)
         if name in ("debug", "diagnose-pattern"):
             cmd.add_argument("log", type=Path)
+        if name == "debug":
+            cmd.add_argument("--pattern-case", type=Path, help="pattern mismatch investigation manifest")
+            cmd.add_argument("--x-case", type=Path, help="X propagation investigation manifest")
+            cmd.add_argument("--format", choices=("json", "text"), default="json")
+            cmd.add_argument("--session", action="store_true", help="include the unified evidence session in JSON output")
+            cmd.add_argument("--out", type=Path, help="write the unified JSON session report to a new file")
+            for flag in ("sdf", "reference", "recheck", "recheck-log"):
+                cmd.add_argument("--" + flag, type=Path)
         if name == "trace-x":
             cmd.add_argument("--sdf", type=Path)
         if name in ("diagnose-pattern", "mcp", "query"):

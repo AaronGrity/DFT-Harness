@@ -54,7 +54,7 @@ def banner():
     ai = "配置待验证" if checks["ai"]["ok"] else checks["ai"]["hint"]
     absent = [checks[k]["label"] for k in ("tessent", "dc", "lc", "questa") if not checks[k]["ok"]]
     eda = "PATH 缺少或不完整 · " + "、".join(absent) if absent else "EDA 命令已发现，许可未验证"
-    return f"本地问答 · AI API {ai}\n{eda}\n可离线规划和分析日志 · dft doctor --text 查看详情"
+    return f"环境 · AI {ai} · {eda} · 可离线规划/日志分析 · doctor --text 查看详情"
 
 
 def render(report):

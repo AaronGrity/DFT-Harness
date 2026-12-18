@@ -142,3 +142,15 @@ DFT Harness is open source under the [Apache License, Version 2.0](LICENSE) (Apa
 When redistributing the software, include the license, retain applicable notices and prominently mark files you changed. See [third-party notices](THIRD_PARTY_NOTICES.txt) for the bundled font and Rust dependencies.
 
 DFT Harness is an independent project. Your site supplies commercial EDA tools and licenses. Job execution requires separate approval. Engineering signoff stays with the project team.
+
+### Unified debug entry point
+
+`dft debug` reads the log first, then coordinates DRC, pattern mismatch, C27, and X-propagation investigations from the evidence supplied by the engineer. It never starts an EDA tool, edits a design, or approves a repair.
+
+```sh
+./dft debug path/to/run.log --format text
+./dft debug path/to/run.log --x-case case.json \\
+  --netlist inserted.v --wave capture.fst --out debug-session.json
+```
+
+The session report contains bounded log evidence, investigation status, limitations, and next actions. Without a waveform it does not infer the historical onset of X.

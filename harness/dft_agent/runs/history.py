@@ -200,6 +200,8 @@ def _published(root, publication, include_inputs=False):
     _check_dependencies(latest, stages)
     result = _finish(plan, list(latest.values()), attempts, job_state=publication["job_state"],
                      run_id=plan["run_id"], project_id=plan.get("project_id"), plan_sha256=digest)
+    if plan.get("debug_case_sha256"):
+        result["debug_case_sha256"] = plan["debug_case_sha256"]
     if include_inputs:
         result["input_manifest"] = plan.get("input_manifest", {})
     result["risks"].extend(publication.get("risks", []))

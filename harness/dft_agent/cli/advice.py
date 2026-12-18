@@ -1,5 +1,7 @@
 """Build explicit advisory requests, including historical and benchmark contexts."""
 
+import json
+
 from dft_agent.advice import disclosure as policy
 from dft_agent.project.profiles import profile
 from dft_agent.runs.history import run_project
@@ -44,6 +46,7 @@ def command(args):
     if action == "suggest":
         from dft_agent.advice.advisor import consultation
         from dft_agent.advice.reference import scoped
+        from dft_agent.diagnostics import debug_case
 
         _, data = profile(args.project, args.root)
         scope = dict(
@@ -53,11 +56,35 @@ def command(args):
             object=args.object,
             assembly=args.assembly,
         )
+        if args.debug_case and args.docs:
+            raise ValueError("choose --debug-case or --docs")
+        if not args.debug_case and not args.docs:
+            raise ValueError("suggest requires --docs or --debug-case")
+        if args.debug_case:
+            case, _ = debug_case.load(args.debug_case)
+            debug_case.verify_links(case)
+            if case["project_id"] != data["name"]:
+                raise ValueError("debug case project does not match profile")
+            session = case["session"]
+            facts = [{
+                "schema": 1,
+                "origin": "debug_case",
+                "source": case["source"]["log"],
+                "text": json.dumps({
+                    "case_id": case["case_id"],
+                    "evidence": session["evidence"],
+                    "investigation": session.get("investigation"),
+                    "decision": session.get("decision"),
+                    "next_actions": session.get("next_actions", []),
+                }, ensure_ascii=False, sort_keys=True),
+            }]
+        else:
+            facts = scoped(args.question, scope, args.docs)
         rules = policy.bind(args.disclosure, data["name"]) if args.disclosure else None
         return consultation(
             args.question,
             args.task,
-            scoped(args.question, scope, args.docs),
+            facts,
             args.send,
             rules,
             args.preview_sha256,

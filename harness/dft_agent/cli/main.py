@@ -64,6 +64,10 @@ def run(args):
         from dft_agent.mcp.hosts import serve_example
 
         return serve_example()
+    if action == "case":
+        from dft_agent.cli import case
+
+        return case.command(args)
     if action in ("mcp", "query"):
         from dft_agent.mcp.startup import dispatch
 
@@ -88,7 +92,13 @@ def run(args):
         from dft_agent.advice import changes
         from dft_agent.checks import freeze
 
-        return changes.propose(freeze.load(args.advice), freeze.load(args.plan))
+        advice = freeze.load(args.advice)
+        # ``dft debug --question ... --out`` stores the complete report.  The
+        # proposal reader accepts that envelope as well as a direct advice
+        # record, while the case link still pins the complete report bytes.
+        if isinstance(advice.get("advice"), dict):
+            advice = advice["advice"]
+        return changes.propose(advice, freeze.load(args.plan), args.debug_case, args.advice)
     if action in ("approve", "run", "trial", "export", "resume", "status", "cancel"):
         from dft_agent.cli.supervise import execute
 
@@ -209,6 +219,13 @@ def main():
             from dft_agent.cli.advice import debug_session
 
             result = dict(result, advice=debug_session(result, args))
+        if args.action == "debug" and args.case_out:
+            from dft_agent.diagnostics import debug_case
+
+            case = debug_case.create(result["debug_session"], args.project_id, args.log)
+            args.case_out.parent.mkdir(parents=True, exist_ok=True)
+            stamp = debug_case.write(case, args.case_out)
+            result = dict(result, debug_case=debug_case.summary(case, stamp))
         if args.action == "flow" and args.operation == "audit":
             from dft_agent.audit.jobs import render
 
@@ -291,6 +308,7 @@ def main():
             "architect",
             "flow",
             "wave-record",
+            "case",
         ):
             from dft_agent.core.errors import error_message
 

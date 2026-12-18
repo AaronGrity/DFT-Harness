@@ -359,6 +359,10 @@ pub struct Plan {
     pub synthetic: bool,
     #[serde(deserialize_with = "unique")]
     pub input_manifest: BTreeMap<String, String>,
+    /// Optional immutable context for the offline DFT debug workflow.
+    /// It carries no execution authority and is never consulted by the scheduler.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub debug_case_sha256: Option<String>,
     #[serde(skip)]
     pub plan_sha256: String,
 }

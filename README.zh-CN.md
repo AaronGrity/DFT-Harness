@@ -175,3 +175,39 @@ DFT Harness 是独立项目。商业 EDA 工具和许可由使用方提供。执
   --disclosure policy.json --project-id chip-a \
   --send --preview-sha256 PREVIEW_SHA256
 ```
+
+### 把调试、修复和回归串成一个 Debug Case
+
+需要把一次问题从首错追到回归结果时，先生成不可变清单。清单只保存有界证据和 SHA-256，不会替代审批，也不会把模型输出直接变成执行命令。
+
+```sh
+# 生成初始清单
+./dft debug path/to/run.log --session --case-out case.json
+
+# 先绑定 AI 复核和冻结计划
+./dft case link case.json --kind advice --file structured-advice.json --out case-advice.json
+./dft plan -p project.json --stage gate.verify --debug-case case-advice.json \
+  --baseline baseline.json --policy policy.json --run-id run1 --out frozen-plan.json
+./dft case link case-advice.json --kind plan --file frozen-plan.json --out case-plan.json
+
+# 首次运行失败后，再串联候选修复、运行和验证结果
+./dft propose --plan frozen-plan.json --advice structured-advice.json \
+  --debug-case case-advice.json > candidate.json
+./dft case link case-plan.json --kind proposal --file candidate.json --out case-proposal.json
+./dft case link case-proposal.json --kind run --file run/published.json --out case-run.json
+./dft case link case-run.json --kind verification --file verify.json --out case-final.json
+./dft case link case-final.json --kind signoff --file signoff.json --out case-signed.json
+./dft case show case-signed.json
+```
+
+`dft suggest --task debug --debug-case case.json` 可以基于同一份有界证据生成结构化建议。`propose --debug-case case-advice.json` 会检查建议文件是否属于该清单。`plan --debug-case case-advice.json` 会要求已有 advice 链接，并把清单摘要哈希写入冻结计划。Rust 监督器只读取原有严格执行字段，不读取 Debug Case 内容。
+
+`dft debug --question` 的模型输出是证据复核，默认不会生成可执行候选。候选文件仍需来自带引用的结构化建议和工程师复核。只有冻结计划中已经绑定父清单的文件才能作为 `plan` 链接加入后续清单。
+
+结构化建议示例
+
+```sh
+./dft suggest '请提出最小修复候选' -p project.json --task debug \
+  --release R1 --object top --assembly chip --debug-case case.json \
+  --disclosure policy.json --send --preview-sha256 PREVIEW_SHA256
+```

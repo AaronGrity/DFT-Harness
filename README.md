@@ -169,3 +169,37 @@ Sending requires an approved disclosure policy and an exact preview digest:
   --disclosure policy.json --project-id chip-a \\
   --send --preview-sha256 PREVIEW_SHA256
 ```
+
+### Link debugging, repair and regression with a Debug Case
+
+When one issue must be followed from the first error through regression, create an immutable manifest. It stores bounded evidence and SHA-256 digests. It does not grant approval or turn model output into an executable command.
+
+```sh
+./dft debug path/to/run.log --session --case-out case.json
+# Bind the structured review and frozen plan first.
+./dft case link case.json --kind advice --file structured-advice.json --out case-advice.json
+./dft plan -p project.json --stage gate.verify --debug-case case-advice.json \\
+  --baseline baseline.json --policy policy.json --run-id run1 --out frozen-plan.json
+./dft case link case-advice.json --kind plan --file frozen-plan.json --out case-plan.json
+
+# After the first run fails, link the candidate repair, run and verification.
+./dft propose --plan frozen-plan.json --advice structured-advice.json \\
+  --debug-case case-advice.json > candidate.json
+./dft case link case-plan.json --kind proposal --file candidate.json --out case-proposal.json
+./dft case link case-proposal.json --kind run --file run/published.json --out case-run.json
+./dft case link case-run.json --kind verification --file verify.json --out case-final.json
+./dft case link case-final.json --kind signoff --file signoff.json --out case-signed.json
+./dft case show case-signed.json
+```
+
+`dft suggest --task debug --debug-case case.json` can produce a structured suggestion from the same bounded evidence. `propose --debug-case case-advice.json` checks that the advice file belongs to the case. `plan --debug-case case-advice.json` requires an advice link and writes the case digest into the frozen plan. The Rust supervisor reads only its existing strict execution fields and ignores the Debug Case contents.
+
+The model output from `dft debug --question` is an evidence review and does not create an executable candidate by default. A candidate still comes from a cited structured suggestion and engineer review. A plan can be linked only when it pins the parent case digest.
+
+Example structured suggestion request
+
+```sh
+./dft suggest 'Propose the smallest repair candidate' -p project.json --task debug \\
+  --release R1 --object top --assembly chip --debug-case case.json \\
+  --disclosure policy.json --send --preview-sha256 PREVIEW_SHA256
+```

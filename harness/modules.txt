@@ -22,6 +22,7 @@ dft_agent/checks/worker.py
 dft_agent/cli/__init__.py
 dft_agent/cli/advice.py
 dft_agent/cli/arguments.py
+dft_agent/cli/case.py
 dft_agent/cli/connect.py
 dft_agent/cli/console.py
 dft_agent/cli/environment.py
@@ -59,6 +60,7 @@ dft_agent/core/text.py
 dft_agent/core/watch.py
 dft_agent/diagnostics/__init__.py
 dft_agent/diagnostics/coverage.py
+dft_agent/diagnostics/debug_case.py
 dft_agent/diagnostics/drc.py
 dft_agent/diagnostics/logs.py
 dft_agent/diagnostics/miscompare.py

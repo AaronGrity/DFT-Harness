@@ -2,8 +2,11 @@
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+
+from dft_agent.core.records import sha
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG = ROOT / "integrations/wave-mcp/reset/synthetic.log"
@@ -71,3 +74,11 @@ class DebugSession(unittest.TestCase):
         self.assertEqual(session["schema"], 1)
         self.assertEqual(session["evidence"]["categories"], ["C27"])
         self.assertIn("limitations", session)
+
+    def test_case_out_writes_traceable_manifest(self):
+        with tempfile.TemporaryDirectory() as root:
+            case = Path(root) / "case.json"
+            result = json.loads(self.run_cli("--session", "--case-out", str(case)).stdout)
+            self.assertTrue(result["debug_case"]["case_id"].startswith("DC-"))
+            manifest = json.loads(case.read_text(encoding="utf-8"))
+            self.assertEqual(manifest["source"]["session_sha256"], sha(result["debug_session"]))

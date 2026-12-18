@@ -20,7 +20,15 @@ import json
 from dft_agent.advice import advisor
 
 
-def propose(advice: dict, plan: dict) -> dict:
+def propose(advice: dict, plan: dict, debug_case_path=None, advice_path=None) -> dict:
+    if debug_case_path:
+        from dft_agent.diagnostics import debug_case
+
+        case, _ = debug_case.load(debug_case_path)
+        debug_case.verify_links(case)
+        debug_case.require_link(case, "advice", advice_path)
+        # Keep the case requirement here so library users receive the same
+        # guard as the CLI, without widening the candidate schema.
     draft = dict(schema=1, status="DRAFT", reason="requires separate review")
     if type(plan.get("schema")) is not int or plan["schema"] != 1:
         raise ValueError("invalid plan")

@@ -65,6 +65,15 @@ def parser():
 
     workbench.register(sub)
     register_hosts(sub)
+    case = sub.add_parser("case", help="查看或串联一个不可变 Debug Case 清单")
+    case_ops = case.add_subparsers(dest="operation", required=True)
+    show_case = case_ops.add_parser("show", help="显示 Debug Case 当前状态")
+    show_case.add_argument("case", type=Path)
+    link_case = case_ops.add_parser("link", help="将建议、计划、运行或验证文件串联到新清单")
+    link_case.add_argument("case", type=Path)
+    link_case.add_argument("--kind", choices=("advice", "proposal", "plan", "run", "verification", "signoff"), required=True)
+    link_case.add_argument("--file", type=Path, required=True)
+    link_case.add_argument("--out", type=Path, required=True)
     from dft_agent.cli import flow as flow_cli
 
     flow_cli.register(sub)
@@ -162,12 +171,14 @@ def parser():
             cmd.add_argument("--baseline", type=Path)
             cmd.add_argument("--policy", type=Path)
             cmd.add_argument("--run-id")
+            cmd.add_argument("--debug-case", type=Path, help="绑定已串联 advice 的 Debug Case 清单")
         if name in ("approve", "run", "propose"):
             cmd.add_argument("--plan", type=Path, required=True)
         if name == "run":
             cmd.add_argument("directory", type=Path, nargs="?")
         if name == "propose":
             cmd.add_argument("--advice", type=Path, required=True)
+            cmd.add_argument("--debug-case", type=Path, help="验证 advice 属于指定 Debug Case")
         if name == "trial":
             cmd.add_argument("--candidate", type=Path, required=True)
         if name in ("trial", "export", "resume", "cancel", "status", "verify"):
@@ -180,6 +191,7 @@ def parser():
             cmd.add_argument("--format", choices=("json", "text"), default="json")
             cmd.add_argument("--session", action="store_true", help="include the unified evidence session in JSON output")
             cmd.add_argument("--out", type=Path, help="write the unified JSON session report to a new file")
+            cmd.add_argument("--case-out", type=Path, help="write a new immutable Debug Case manifest")
             cmd.add_argument("--question", help="prepare an evidence-bound AI review question")
             cmd.add_argument("--disclosure", type=Path, help="approved model disclosure policy for --send")
             cmd.add_argument("--project-id", default="local", help="disclosure project ID, default local")
@@ -237,7 +249,8 @@ def parser():
             cmd.add_argument(
                 "--task", required=True, choices=("architecture", "atpg", "interconnect", "debug")
             )
-            cmd.add_argument("--docs", type=Path, required=True, help="trusted schema 1 project catalog")
+            cmd.add_argument("--docs", type=Path, help="trusted schema 1 project catalog")
+            cmd.add_argument("--debug-case", type=Path, help="use bounded evidence from a Debug Case")
             for field in ("release", "object", "assembly"):
                 cmd.add_argument("--" + field, required=True)
         if name == "ask":

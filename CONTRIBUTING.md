@@ -39,9 +39,9 @@ If an Issue already describes your problem, add a **counterexample** to that thr
 
 ## Turn a report into a regression
 
-Suppose a log contains only a stuck-at report with `97.94%` test coverage. Ask for transition coverage first, then stuck-at coverage. Only the second answer should contain `97.94%`. [The existing test](harness/tests/console/test_light_prompt.py#L643-L652) checks both directions.
+The [fault model tests](harness/tests/console/test_light_prompt.py#L643-L659) use two synthetic logs. With only a stuck-at report, asking for transition coverage must withhold `94.25%`. Asking for stuck-at coverage must then show it. The second test reverses the queries with a transition-only report of `88.50%`.
 
-Run this test from the repository root. Replace `python3.9` with your Python 3.9+ interpreter if needed.
+Run both tests from the repository root. Replace `python3.9` with your Python 3.9+ interpreter if needed.
 
 ```sh
 (
@@ -104,7 +104,7 @@ Only submit contributions you are authorized to offer under the [Apache License 
 
 ### 把一次反馈变成回归测试
 
-假设日志中只有 stuck-at 报告，测试覆盖率为 `97.94%`。先问 transition，再问 stuck-at。只有第二次回答应该出现 `97.94%`。[现有测试](harness/tests/console/test_light_prompt.py#L643-L652)会核对这两次回答。从仓库根目录运行[上面的命令](#turn-a-report-into-a-regression)即可复现。按需将 `python3.9` 换成本机的 Python 3.9+ 解释器。
+[故障模型测试](harness/tests/console/test_light_prompt.py#L643-L659)用了两份合成日志。只有 stuck-at 报告时，问 transition 覆盖率应当隐去 `94.25%`，再问 stuck-at 才显示这个数字。第二个测试只提供 transition 报告，先问 stuck-at，再问 transition，验证 `88.50%` 只出现在后一次回答中。从仓库根目录运行[上面的命令](#turn-a-report-into-a-regression)即可复现。按需将 `python3.9` 换成本机的 Python 3.9+ 解释器。
 
 也可以从 [C4 分组](harness/tests/console/test_light_facts.py)、[波形对照](harness/tests/console/test_console_wave.py)或[流程需求](harness/tests/flow/test_flow_spec.py)入手。找一个接近的测试，修改一个输入，写清哪些结果应该变、哪些应该保持不变。
 

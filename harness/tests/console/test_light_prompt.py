@@ -650,6 +650,14 @@ class Prompt(unittest.TestCase):
         self.assertIn("stuck", wrong)
         self.assertIn("94.25%", self.ask("Stuck-at 覆盖率"))
 
+    def test_wrong_fault_model_with_only_transition_coverage(self):
+        log = self.log("// command: set_fault_type transition\n(total)\ntest_coverage 88.50%\n")
+        self.open(log=log)
+        wrong = self.ask("Stuck-at 覆盖率")
+        self.assertNotIn("88.50%", wrong)
+        self.assertIn("transition", wrong.lower())
+        self.assertIn("88.50%", self.ask("Transition 覆盖率"))
+
     def test_model_specific_request_needs_a_model_even_on_standalone_log(self):
         self.open(log=self.log("(total)\ntest_coverage 90%\n"))
         self.assertNotIn("90.00%", self.ask("TDF 覆盖率"))

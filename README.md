@@ -28,6 +28,10 @@ export PATH="$HOME/.local/bin:$PATH"
 dft doctor
 ```
 
+The interactive prompt summarizes local availability. Run `dft doctor --text` for setup hints. For scripts, `dft doctor --require ai --require tessent` returns JSON and exits 2 if a requested check fails. Choices are `ai tessent dc lc questa wave vcd csh pdf`.
+
+Checks never contact models, start EDA tools or check out licenses. The AI check inspects the built-in client's `DFT_API_URL` and `DFT_API_MODEL`. Set `DFT_API_KEY` if authentication is required. Host agents configure their own models. Jobs use site-approved executables that may differ from PATH.
+
 You can also run `./dft` directly from source. For a precompiled supervisor, use the Linux archive on the [releases page](https://github.com/AaronGrity/DFT-Harness/releases) when available. For raw waveforms, see [optional readers and offline installs](docs/development.md#安装与离线部署). The wheel supports `python -m pip install .` in a virtual environment.
 
 ## Quick start

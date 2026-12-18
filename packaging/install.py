@@ -40,8 +40,8 @@ def install(args):
     release = not source.is_file()
     if os.path.lexists(link) or os.path.lexists(home):
         raise ValueError("installation exists, select another --prefix to keep it intact")
-    if args.wave and (sys.version_info[:2] != (3, 11) or sys.implementation.name != "cpython"):
-        raise ValueError("--wave requires CPython 3.11, set DFT_PYTHON before installing")
+    if args.wave and (sys.version_info < (3, 10) or sys.implementation.name != "cpython"):
+        raise ValueError("--wave requires CPython 3.10 or newer, set DFT_PYTHON before installing")
     if args.wave and args.offline and not args.wheelhouse:
         raise ValueError("--wave --offline requires --wheelhouse DIR")
     if args.wheelhouse and (not args.wave or not args.wheelhouse.is_dir()):
@@ -56,7 +56,7 @@ def install(args):
                             "--out", str(home / "dft.pyz")], check=True)
             for name in ("dft", "LICENSE", "THIRD_PARTY_NOTICES.txt"):
                 shutil.copy(ROOT / name, home)
-            lock = ROOT / "requirements-wave.txt"
+            lock = ROOT / ("requirements-wave-py310.txt" if sys.version_info[:2] == (3, 10) else "requirements-wave.txt")
         env = home / "runtime/env"
         python = env / "bin/python"
         if args.wave:
@@ -91,7 +91,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prefix", type=Path, default=Path.home() / ".local")
     parser.add_argument("--offline", action="store_true", help="never use a package index")
-    parser.add_argument("--wave", action="store_true", help="install locked Python 3.11 waveform readers")
+    parser.add_argument("--wave", action="store_true", help="install locked waveform readers (CPython 3.10 or newer)")
     parser.add_argument("--wheelhouse", type=Path, help="use only wheels from this directory")
     args = parser.parse_args()
     if sys.version_info < (3, 9) or not sys.platform.startswith("linux"):

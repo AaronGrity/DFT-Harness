@@ -28,6 +28,10 @@ export PATH="$HOME/.local/bin:$PATH"
 dft doctor
 ```
 
+交互终端启动时显示本机环境摘要。运行 `dft doctor --text` 查看缺少的命令和修复建议。脚本可用 `dft doctor --require ai --require tessent`，指定项缺失或配置无效时返回 2。可选项包括 `ai tessent dc lc questa wave vcd csh pdf`，默认输出 JSON。
+
+检查只读取本机配置，不会发起模型请求、启动 EDA 工具或占用许可证。AI 检查针对内置 API 的 `DFT_API_URL` 和 `DFT_API_MODEL`，鉴权服务还需 `DFT_API_KEY`。宿主 Agent 的模型独立配置。作业使用站点批准的工具路径，可能与 PATH 不同。
+
 也可直接运行 `./dft`，或在虚拟环境里用 `python -m pip install .` 安装。需要预编译监督器时，请查看 [Releases](https://github.com/AaronGrity/DFT-Harness/releases) 中的 Linux 压缩包。真实波形分析和离线依赖见[安装与离线部署](docs/development.md#安装与离线部署)。
 
 ## 快速上手

@@ -9,39 +9,39 @@
 | CLI、TUI、日志检查、流程草稿、内置演示 | `./install.sh --offline` 或直接运行 `./dft` | Linux、Python 3.9+。根目录 `requirements.txt` 记录基础环境，无第三方 Python 包 |
 | Python 虚拟环境内的 CLI | `python -m pip install .` 或离线安装下面的 wheel | 源码构建需要 setuptools 与 wheel。已构建的基础 wheel 无外部依赖 |
 | 原生图形窗口 | `dft gui` | 对应解释器的 Tkinter 和可用的 X11 显示 |
-| 解析原始波形 | `DFT_PYTHON=python3.11 ./install.sh --wave` | CPython 3.11、venv、pip。Wave MCP 读取 VCD 另需 GTKWave 的 `vcd2fst` |
+| 解析原始波形 | `DFT_PYTHON=python3.10 ./install.sh --wave` | CPython 3.10 或 3.11、venv、pip。3.10 使用独立锁定文件，Wave MCP 读取 VCD 另需 GTKWave 的 `vcd2fst` |
 | 受控执行 | 从预编译 Linux x86_64 包运行 `./install.sh --offline` 或源码构建配套安装 | 站点提供 `/usr/bin/python3.9`、审批策略、工具和许可 |
 
 安装脚本默认写入 `~/.local/lib/dft-harness` 并创建 `~/.local/bin/dft`。请把 `~/.local/bin` 加入 PATH。安装前可选 `--prefix "$HOME/tools/dft-v1"`，新入口在该目录的 `bin/dft`。已有目标会保留。切换版本时使用新的前缀并调整 PATH。安装时选定的 Python 解释器需持续可用，运行时的 `DFT_PYTHON` 会覆盖它。源码版和基础 wheel 的 `pair_compatible` 为 false 属于预期。`dft doctor` 只检查可发现的组件，不启动 EDA 或连接模型。
 
 ### 准备离线波形依赖
 
-有网机器和目标机应使用相同的 Linux 架构、兼容的 glibc 和 CPython 3.11。在源码根目录运行下列命令。根目录 `requirements-wave.txt` 引用原有的[哈希锁定文件](../harness/integrations/wave-mcp/requirements.txt)，包含验证过的两种读取器和 HDL 解析器。
+有网机器和目标机应使用相同的 Linux 架构、兼容的 glibc 和 CPython 3.10 或 3.11。在源码根目录运行下列命令。根目录 `requirements-wave.txt` 引用原有的[哈希锁定文件](../harness/integrations/wave-mcp/requirements.txt)，包含验证过的两种读取器和 HDL 解析器。
 
 ```sh
-python3.11 -m pip download --require-hashes --only-binary=:all: \
+python3.10 -m pip download --require-hashes --only-binary=:all: \
   -r requirements-wave.txt -d wheels
 ```
 
 将源码和 `wheels/` 复制到目标机。若使用预编译安装包，请在下载时把 `-r requirements-wave.txt` 改成 `-r console/requirements.txt`。在目标机的源码或解压目录执行以下命令。
 
 ```sh
-DFT_PYTHON=python3.11 ./install.sh --wave --offline --wheelhouse ./wheels \
+DFT_PYTHON=python3.10 ./install.sh --wave --offline --wheelhouse ./wheels \
   --prefix "$HOME/tools/dft-wave"
 "$HOME/tools/dft-wave/bin/dft" doctor
 ```
 
-如需手动安装，已激活的虚拟环境可执行 `python -m pip install --no-index ./dft_harness-0.1.0-py3-none-any.whl`。联网时也可用 `python3.11 -m pip install '.[wave]'`，此方式只固定直接依赖，要求严格复现时请使用上述哈希清单。
+如需手动安装，已激活的虚拟环境可执行 `python -m pip install --no-index ./dft_harness-0.1.0-py3-none-any.whl`。联网时也可用 `python3.10 -m pip install '.[wave]'`，此方式只固定直接依赖，要求严格复现时请使用上述哈希清单。
 
 ### 生成发行包
 
 从干净的源码目录运行。先在有网环境用 `cargo fetch --locked --manifest-path supervisor/Cargo.toml` 准备 Cargo 缓存。Python wheel 构建也需提前准备 `pyproject.toml` 中的构建依赖，或允许 pip 在隔离构建环境下载它们。
 
 ```sh
-python3.11 -m pip wheel --no-deps -w dist .
+python3.10 -m pip wheel --no-deps -w dist .
 export RUSTFLAGS="--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$PWD=/source"
 cargo build --locked --offline --release --manifest-path supervisor/Cargo.toml
-DFT_PYTHON=python3.11 ./packaging/release.sh
+DFT_PYTHON=python3.10 ./packaging/release.sh
 (cd dist && sha256sum -c ./*.tar.gz.sha256)
 ```
 

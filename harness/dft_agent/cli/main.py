@@ -118,12 +118,21 @@ def run(args):
 
         return initialize(args)
     if action == "doctor":
+        from dft_agent.cli.environment import discover
         from dft_agent.runs.qualification import installed_engine, pair
+
+        paths, checks = discover()
 
         try:
             versions = pair(installed_engine())
         except (OSError, ValueError, KeyError, TypeError):
             versions = None
+        optional = optional_components(bool(versions))
+        missing = [name for name, version in optional["waveform_packages"].items() if not version]
+        for key, purpose in (("wave", "FST 读取"), ("vcd", "VCD 转换及读取")):
+            gaps = missing + (["vcd2fst"] if key == "vcd" and not optional["vcd2fst"] else [])
+            checks[key] = dict(label="Wave MCP", purpose=purpose, ok=not gaps, missing=gaps,
+                               hint="缺少 " + ", ".join(gaps) if gaps else "")
         return dict(
             platform=platform.system(),
             machine=platform.machine(),
@@ -132,13 +141,11 @@ def run(args):
             worker_available=os.access("/usr/bin/python3.9", os.X_OK),
             python=sys.version.split()[0],
             python_supported=sys.version_info >= (3, 9),
-            executables={
-                name: shutil.which(name) is not None
-                for name in ("tessent", "lc_shell", "dc_shell", "vlib", "vlog", "vsim", "csh", "pdftotext")
-            },
+            executables=paths,
+            capabilities=checks,
             api_configured=bool(os.getenv("DFT_API_URL") and os.getenv("DFT_API_MODEL")),
             api_key_present=bool(os.getenv("DFT_API_KEY")),
-            optional=optional_components(bool(versions)),
+            optional=optional,
             live_checks=False,
         )
     if action == "guide":
@@ -209,6 +216,19 @@ def main():
             else:
                 print(json.dumps(result, ensure_ascii=False, indent=2))
             return {"FAIL": 1, "INCOMPLETE": 2, "REVIEW": 0}[result["status"]]
+        if args.action == "doctor":
+            from dft_agent.cli.environment import render
+
+            missing = [key for key in args.require if not result["capabilities"][key]["ok"]]
+            if args.require:
+                result["missing_required"] = missing
+            if args.text:
+                print(render(result), end="")
+                if missing:
+                    print("未满足指定检查项 · " + ", ".join(missing))
+            else:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 2 if missing else 0
         if isinstance(result, str):
             print(result, end="")
         elif result is not None:
@@ -233,6 +253,13 @@ def main():
             return 130
         raise
     except Exception as err:
+        if getattr(args, "send", False) and args.action in ("ask", "suggest", "benchmark", "owner"):
+            from dft_agent.cli.environment import model_hint
+
+            hint = model_hint()
+            if hint:
+                print(json.dumps(dict(error="请求失败，请检查 AI API 配置及发送授权", hint=hint), ensure_ascii=False), file=sys.stderr)
+                return 1
         if args.action in console_cli.ACTIONS:
             from dft_agent.console.messages import problem
 

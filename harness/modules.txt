@@ -24,6 +24,7 @@ dft_agent/cli/advice.py
 dft_agent/cli/arguments.py
 dft_agent/cli/connect.py
 dft_agent/cli/console.py
+dft_agent/cli/environment.py
 dft_agent/cli/export.py
 dft_agent/cli/flow.py
 dft_agent/cli/main.py

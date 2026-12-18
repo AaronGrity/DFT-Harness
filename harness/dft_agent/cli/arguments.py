@@ -79,7 +79,12 @@ def parser():
     init.add_argument(
         "--out", type=Path, default=Path("dft.project.json"), help="新文件，默认 dft.project.json"
     )
-    sub.add_parser("doctor", help="Check local availability without starting tools or contacting a model")
+    from dft_agent.cli.environment import TOOLS as checks
+
+    doctor = sub.add_parser("doctor", help="Check local availability without starting tools or contacting a model")
+    doctor.add_argument("--text", action="store_true", help="显示本机环境和修复建议")
+    doctor.add_argument("--require", choices=(*checks, "ai", "wave", "vcd"), action="append", default=[],
+                        help="指定本机检查项，可重复。缺项返回 2，不验证许可证或网络")
     qualify = sub.add_parser("qualify", help="Recheck reviewed site snapshots offline")
     qualify.add_argument("--records", type=Path, required=True)
     qualify.add_argument("--release", required=True)

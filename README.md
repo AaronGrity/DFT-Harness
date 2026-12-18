@@ -154,3 +154,18 @@ DFT Harness is an independent project. Your site supplies commercial EDA tools a
 ```
 
 The session report contains bounded log evidence, investigation status, limitations, and next actions. Without a waveform it does not infer the historical onset of X.
+
+To request an AI review, first create a local preview. This step does not contact the model:
+
+```sh
+./dft debug path/to/run.log --question 'Analyze the first failure using the evidence' --format text
+```
+
+Sending requires an approved disclosure policy and an exact preview digest:
+
+```sh
+./dft debug path/to/run.log \\
+  --question 'Analyze the first failure using the evidence' \\
+  --disclosure policy.json --project-id chip-a \\
+  --send --preview-sha256 PREVIEW_SHA256
+```

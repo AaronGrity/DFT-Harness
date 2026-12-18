@@ -165,4 +165,17 @@ def render_text(result):
             lines.append(f"原因       {investigation['reason']}")
     lines.append("下一步")
     lines.extend("  - " + action for action in session["next_actions"])
+    advice = result.get("advice")
+    if advice:
+        lines.append("AI")
+        if advice.get("preview"):
+            if advice.get("preview_sha256"):
+                lines.append("  - 已生成请求预览，确认 preview_sha256 后再使用 --send")
+                lines.append("  - preview_sha256  " + advice["preview_sha256"])
+            else:
+                lines.append("  - 已生成本地提示词预览。使用 --disclosure 后可生成可确认的发送摘要")
+        elif advice.get("suggestion"):
+            suggestion = advice["suggestion"]
+            lines.append("  - " + suggestion["analysis"])
+            lines.extend("  - " + item for item in suggestion["next_checks"])
     return "\n".join(lines) + "\n"

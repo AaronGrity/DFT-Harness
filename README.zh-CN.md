@@ -160,3 +160,18 @@ DFT Harness 是独立项目。商业 EDA 工具和许可由使用方提供。执
 ```
 
 完整调查结果包含日志摘要、分类、证据摘要、调查状态、限制条件和下一步动作。没有波形时不会推断 X 的历史起点。
+
+需要 AI 复核时，先生成本地预览。该步骤不会联网：
+
+```sh
+./dft debug path/to/run.log --question '请根据证据分析首个失败点' --format text
+```
+
+发送前必须准备已批准的披露策略，并使用预览摘要确认精确请求：
+
+```sh
+./dft debug path/to/run.log \
+  --question '请根据证据分析首个失败点' \
+  --disclosure policy.json --project-id chip-a \
+  --send --preview-sha256 PREVIEW_SHA256
+```

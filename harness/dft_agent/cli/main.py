@@ -205,6 +205,10 @@ def main():
 
             return bridge(args)
         result = run(args)
+        if args.action == "debug" and args.question:
+            from dft_agent.cli.advice import debug_session
+
+            result = dict(result, advice=debug_session(result, args))
         if args.action == "flow" and args.operation == "audit":
             from dft_agent.audit.jobs import render
 

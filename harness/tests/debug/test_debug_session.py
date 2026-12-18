@@ -40,6 +40,21 @@ class DebugSession(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("INCONCLUSIVE", result.stdout)
 
+    def test_question_creates_local_ai_preview_without_sending(self):
+        result = json.loads(self.run_cli("--question", "请分析 C27").stdout)
+        self.assertTrue(result["advice"]["preview"])
+        self.assertEqual(result["advice"]["task"], "调试")
+        self.assertIn("messages", result["advice"])
+
+    def test_send_requires_an_explicit_disclosure_policy(self):
+        result = subprocess.run(
+            [sys.executable, "-EsB", ROOT / "agent.py", "debug", str(LOG),
+             "--question", "请分析 C27", "--send"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("--disclosure", result.stderr)
+
     def test_case_keeps_legacy_top_level_investigation(self):
         raw = subprocess.run(
             [sys.executable, "-EsB", ROOT / "agent.py", "debug", str(LOG),

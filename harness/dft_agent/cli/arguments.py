@@ -180,6 +180,11 @@ def parser():
             cmd.add_argument("--format", choices=("json", "text"), default="json")
             cmd.add_argument("--session", action="store_true", help="include the unified evidence session in JSON output")
             cmd.add_argument("--out", type=Path, help="write the unified JSON session report to a new file")
+            cmd.add_argument("--question", help="prepare an evidence-bound AI review question")
+            cmd.add_argument("--disclosure", type=Path, help="approved model disclosure policy for --send")
+            cmd.add_argument("--project-id", default="local", help="disclosure project ID, default local")
+            cmd.add_argument("--preview-sha256", help="confirm the exact AI request preview before --send")
+            cmd.add_argument("--send", action="store_true", help="send the confirmed AI review request")
             for flag in ("sdf", "reference", "recheck", "recheck-log"):
                 cmd.add_argument("--" + flag, type=Path)
         if name == "trace-x":

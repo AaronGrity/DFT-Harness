@@ -5,6 +5,18 @@ from dft_agent.project.profiles import profile
 from dft_agent.runs.history import run_project
 
 
+
+def debug_session(result, args):
+    """Preview or send a unified debug question through the existing disclosure gate."""
+    from dft_agent.advice.advisor import advise, debug_pack
+
+    if args.send and not args.disclosure:
+        raise ValueError("debug --send requires --disclosure")
+    rules = policy.bind(args.disclosure, args.project_id) if args.disclosure else None
+    return advise(debug_pack(args.question, result["debug_session"]), args.send, rules,
+                  args.preview_sha256)
+
+
 def command(args):
     action = args.action
     if action == "benchmark":

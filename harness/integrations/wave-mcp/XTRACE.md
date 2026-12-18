@@ -6,7 +6,7 @@
 
 ## 在调试包目录复现
 
-Linux x86_64 上使用 Python 3.11。离线环境可给 pip 增加 `--no-index --find-links=/path/to/wheels`，使用经批准的本地 wheel 仓库。
+Linux x86_64 上使用 Python 3.10 或 3.11。Python 3.10 使用 `requirements-py310.txt`，Python 3.11 使用 `requirements.txt`。离线环境可给 pip 增加 `--no-index --find-links=/path/to/wheels`，使用经批准的本地 wheel 仓库。
 
 ```sh
 sha256sum -c SHA256SUMS

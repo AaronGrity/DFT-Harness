@@ -15,7 +15,7 @@
 
 ## 在独立环境回放
 
-在源码的 `harness/integrations/wave-mcp/` 目录下执行。验证环境为 Linux x86_64、glibc 2.28、Python 3.11。依赖文件锁定了两种读取器及所用依赖。使用 VCD 的 Wave MCP 路径与完整测试需要 GTKWave 的 `vcd2fst` 位于 PATH 中，或将 VCD2FST_BIN 设置为可信程序的绝对路径。使用单文件 FST 时无需转换。隔离网可先在同平台准备 wheel，再通过 pip 的 `--no-index --find-links` 选项从本地安装。
+在源码的 `harness/integrations/wave-mcp/` 目录下执行。验证环境为 Linux x86_64、glibc 2.28、Python 3.10 或 3.11。依赖文件锁定了两种读取器及所用依赖。Python 3.10 使用 `requirements-py310.txt`，Python 3.11 使用 `requirements.txt`。使用 VCD 的 Wave MCP 路径与完整测试需要 GTKWave 的 `vcd2fst` 位于 PATH 中，或将 VCD2FST_BIN 设置为可信程序的绝对路径。使用单文件 FST 时无需转换。隔离网可先在同平台准备 wheel，再通过 pip 的 `--no-index --find-links` 选项从本地安装。
 
 ```sh
 python3.11 -m venv .venv

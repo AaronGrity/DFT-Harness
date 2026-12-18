@@ -1,6 +1,6 @@
 """Recreate all the workbench traces from synthetic installation fixtures.
 
-Run with the optional Python 3.11 environment, a trusted VCD2FST_BIN, and a
+Run with the optional Python 3.10 或 3.11 environment, a trusted VCD2FST_BIN, and a
 fresh output path. No EDA, model or user-selected design files are used.
 """
 

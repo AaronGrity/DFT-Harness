@@ -79,7 +79,12 @@ def parser():
     init.add_argument(
         "--out", type=Path, default=Path("dft.project.json"), help="新文件，默认 dft.project.json"
     )
-    sub.add_parser("doctor", help="Check local availability without starting tools or contacting a model")
+    from dft_agent.cli.environment import TOOLS as checks
+
+    doctor = sub.add_parser("doctor", help="Check local availability without starting tools or contacting a model")
+    doctor.add_argument("--text", action="store_true", help="显示本机环境和修复建议")
+    doctor.add_argument("--require", choices=(*checks, "ai", "wave", "vcd"), action="append", default=[],
+                        help="指定本机检查项，可重复。缺项返回 2，不验证许可证或网络")
     qualify = sub.add_parser("qualify", help="Recheck reviewed site snapshots offline")
     qualify.add_argument("--records", type=Path, required=True)
     qualify.add_argument("--release", required=True)
@@ -169,6 +174,14 @@ def parser():
             cmd.add_argument("directory", type=Path)
         if name in ("debug", "diagnose-pattern"):
             cmd.add_argument("log", type=Path)
+        if name == "debug":
+            cmd.add_argument("--pattern-case", type=Path, help="pattern mismatch investigation manifest")
+            cmd.add_argument("--x-case", type=Path, help="X propagation investigation manifest")
+            cmd.add_argument("--format", choices=("json", "text"), default="json")
+            cmd.add_argument("--session", action="store_true", help="include the unified evidence session in JSON output")
+            cmd.add_argument("--out", type=Path, help="write the unified JSON session report to a new file")
+            for flag in ("sdf", "reference", "recheck", "recheck-log"):
+                cmd.add_argument("--" + flag, type=Path)
         if name == "trace-x":
             cmd.add_argument("--sdf", type=Path)
         if name in ("diagnose-pattern", "mcp", "query"):

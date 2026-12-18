@@ -115,6 +115,9 @@ def run(args):
         if inline:
             from dft_agent.console.tty import interactive
 
+            from dft_agent.cli.environment import banner
+
+            print(banner(), flush=True)
             w = interactive(w)
             if w is None:
                 return

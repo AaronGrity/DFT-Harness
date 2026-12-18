@@ -1,2 +1,2 @@
 # The core CLI runs on Python 3.9+ with zero third-party dependencies.
-# Optional waveform readers use requirements-wave.txt with CPython 3.11.
+# Optional waveform readers use requirements-wave.txt with CPython 3.10 或 3.11.

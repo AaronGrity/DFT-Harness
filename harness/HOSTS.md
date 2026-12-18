@@ -34,7 +34,7 @@ python3.9 -IB dft.pyz connect -p "$PROFILE" --root "$ROOT_DIR" \
   --disclosure "$DISCLOSURE" --out dft-host
 ```
 
-可按实际情况增加 `--run-dir`、`--log`、`--delivery`。单独日志只用于定位，未绑定的材料不能证明通过。绑定 C27、X 传播或图样首错时，请使用已安装波形依赖的 Python 3.11 解释器。按对应诊断命令准备 `--case`、`--x-case` 或 `--pattern-case`，三者选一，补充匹配的网表、波形、参考和库。完整参数见 `connect --help`。
+可按实际情况增加 `--run-dir`、`--log`、`--delivery`。单独日志只用于定位，未绑定的材料不能证明通过。绑定 C27、X 传播或图样首错时，请使用已安装波形依赖的 Python 3.10 或 3.11 解释器。按对应诊断命令准备 `--case`、`--x-case` 或 `--pattern-case`，三者选一，补充匹配的网表、波形、参考和库。完整参数见 `connect --help`。
 
 披露模板由 `owner init` 生成，初始 expires_at 为 0，不能直接启用。只读 MCP 使用 schema 1，project_id 绑定项目名，版本为正整数，到期时间为 UTC 秒。site.mcp 和 project.mcp 都应声明 recipient 为 stdio、purpose 为 query、model 为空串和获批的 fields。两端精确叶字段、接入允许清单与当前资料共同决定可用内容。配置中只出现可用的命令与路径，授权文件留在原位置。每次取数核对到期时间和完整文件摘要。原始错误行、任意脚本、凭据和原始日志不属于接入允许清单。推荐结果仍可能包含工程标识、阶段名和测量值，只能交给获准模型。未授权字段在返回中省略，不能解释为零或通过。
 

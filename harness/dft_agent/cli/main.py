@@ -35,7 +35,7 @@ def optional_components(paired):
     if not tk or not display:
         hints.append("GUI 需要当前解释器的 Tkinter 和可用的 X11 DISPLAY。")
     if not all(readers.values()):
-        hints.append("原始波形分析可用 Python 3.11 运行 ./install.sh --wave，或安装锁定的波形依赖。")
+        hints.append("原始波形分析可用 Python 3.10 或 3.11 运行 ./install.sh --wave，或安装对应锁定的波形依赖。")
     if not shutil.which(converter):
         hints.append("Wave MCP 读取 VCD 需要 GTKWave 的 vcd2fst，可设置 VCD2FST_BIN。")
     if not paired:
@@ -118,12 +118,21 @@ def run(args):
 
         return initialize(args)
     if action == "doctor":
+        from dft_agent.cli.environment import discover
         from dft_agent.runs.qualification import installed_engine, pair
+
+        paths, checks = discover()
 
         try:
             versions = pair(installed_engine())
         except (OSError, ValueError, KeyError, TypeError):
             versions = None
+        optional = optional_components(bool(versions))
+        missing = [name for name, version in optional["waveform_packages"].items() if not version]
+        for key, purpose in (("wave", "FST 读取"), ("vcd", "VCD 转换及读取")):
+            gaps = missing + (["vcd2fst"] if key == "vcd" and not optional["vcd2fst"] else [])
+            checks[key] = dict(label="Wave MCP", purpose=purpose, ok=not gaps, missing=gaps,
+                               hint="缺少 " + ", ".join(gaps) if gaps else "")
         return dict(
             platform=platform.system(),
             machine=platform.machine(),
@@ -132,13 +141,11 @@ def run(args):
             worker_available=os.access("/usr/bin/python3.9", os.X_OK),
             python=sys.version.split()[0],
             python_supported=sys.version_info >= (3, 9),
-            executables={
-                name: shutil.which(name) is not None
-                for name in ("tessent", "lc_shell", "dc_shell", "vlib", "vlog", "vsim", "csh", "pdftotext")
-            },
+            executables=paths,
+            capabilities=checks,
             api_configured=bool(os.getenv("DFT_API_URL") and os.getenv("DFT_API_MODEL")),
             api_key_present=bool(os.getenv("DFT_API_KEY")),
-            optional=optional_components(bool(versions)),
+            optional=optional,
             live_checks=False,
         )
     if action == "guide":
@@ -158,12 +165,9 @@ def run(args):
 
         return inspect_x(args, args.case)
     if action == "debug":
-        result = read_log(args.log, verbose=True)
-        if args.case or args.netlist or args.library or args.wave:
-            from dft_agent.wave.c27_trace import investigate
+        from dft_agent.console.debug_session import analyze
 
-            result["investigation"] = investigate(args, result)
-        return result
+        return analyze(args)
     if action == "lookup":
         from dft_agent.advice.reference import lookup
 
@@ -209,7 +213,33 @@ def main():
             else:
                 print(json.dumps(result, ensure_ascii=False, indent=2))
             return {"FAIL": 1, "INCOMPLETE": 2, "REVIEW": 0}[result["status"]]
-        if isinstance(result, str):
+        if args.action == "doctor":
+            from dft_agent.cli.environment import render
+
+            missing = [key for key in args.require if not result["capabilities"][key]["ok"]]
+            if args.require:
+                result["missing_required"] = missing
+            if args.text:
+                print(render(result), end="")
+                if missing:
+                    print("未满足指定检查项 · " + ", ".join(missing))
+            else:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            return 2 if missing else 0
+        if args.action == "debug":
+            from dft_agent.console.debug_session import render_text
+
+            if args.out:
+                if args.out.exists():
+                    raise ValueError("debug report already exists")
+                args.out.parent.mkdir(parents=True, exist_ok=True)
+                args.out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            if args.format == "text":
+                print(render_text(result), end="")
+            elif not args.out:
+                payload = result if args.session else {k: v for k, v in result.items() if k != "debug_session"}
+                print(json.dumps(payload, ensure_ascii=False, indent=2))
+        elif isinstance(result, str):
             print(result, end="")
         elif result is not None:
             print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -219,6 +249,8 @@ def main():
             states = [s["status"] for s in result.get("stages", [])] + [result.get("log_status")]
             if "FAIL" in states:
                 return 1
+            if args.action == "debug" and result.get("debug_session", {}).get("decision") == "BLOCKED":
+                return 2
             if (
                 None in states[:-1]
                 or "BLOCKED" in states
@@ -233,6 +265,13 @@ def main():
             return 130
         raise
     except Exception as err:
+        if getattr(args, "send", False) and args.action in ("ask", "suggest", "benchmark", "owner"):
+            from dft_agent.cli.environment import model_hint
+
+            hint = model_hint()
+            if hint:
+                print(json.dumps(dict(error="请求失败，请检查 AI API 配置及发送授权", hint=hint), ensure_ascii=False), file=sys.stderr)
+                return 1
         if args.action in console_cli.ACTIONS:
             from dft_agent.console.messages import problem
 

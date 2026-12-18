@@ -6,7 +6,7 @@
 
 ## 从一个失败开始
 
-Linux x86_64 使用 Python 3.11。只读日志分析可使用标准库 Python 3.9 及以上。内网可在 pip 命令增加 `--no-index --find-links=/path/to/wheels`，并使用已获批的本地依赖。便携包中没有解释器、商业 EDA 或模型权重。
+Linux x86_64 使用 Python 3.10 或 3.11。Python 3.10 使用 `requirements-py310.txt`，Python 3.11 使用 `requirements.txt`。只读日志分析可使用标准库 Python 3.9 及以上。内网可在 pip 命令增加 `--no-index --find-links=/path/to/wheels`，并使用已获批的本地依赖。便携包中没有解释器、商业 EDA 或模型权重。
 
 ```sh
 sha256sum -c SHA256SUMS

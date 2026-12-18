@@ -1,2 +1,2 @@
-# Install with --require-hashes --only-binary=:all: on CPython 3.11.
+# Install with --require-hashes --only-binary=:all: on CPython 3.11. This lock uses pyslang 12.2 and is selected for Python 3.11+.
 -r harness/integrations/wave-mcp/requirements.txt

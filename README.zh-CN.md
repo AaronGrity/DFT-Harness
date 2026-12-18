@@ -28,6 +28,10 @@ export PATH="$HOME/.local/bin:$PATH"
 dft doctor
 ```
 
+交互终端启动时显示本机环境摘要。运行 `dft doctor --text` 查看缺少的命令和修复建议。脚本可用 `dft doctor --require ai --require tessent`，指定项缺失或配置无效时返回 2。可选项包括 `ai tessent dc lc questa wave vcd csh pdf`，默认输出 JSON。
+
+检查只读取本机配置，不会发起模型请求、启动 EDA 工具或占用许可证。AI 检查针对内置 API 的 `DFT_API_URL` 和 `DFT_API_MODEL`，鉴权服务还需 `DFT_API_KEY`。宿主 Agent 的模型独立配置。作业使用站点批准的工具路径，可能与 PATH 不同。
+
 也可直接运行 `./dft`，或在虚拟环境里用 `python -m pip install .` 安装。需要预编译监督器时，请查看 [Releases](https://github.com/AaronGrity/DFT-Harness/releases) 中的 Linux 压缩包。真实波形分析和离线依赖见[安装与离线部署](docs/development.md#安装与离线部署)。
 
 ## 快速上手
@@ -138,3 +142,21 @@ DFT Harness 采用 [Apache 许可证 2.0](LICENSE)（Apache-2.0）开源。你�
 分发时请附上许可证，保留适用的声明，并在修改过的文件中显著标明改动。随附字体和 Rust 依赖的许可见[第三方声明](THIRD_PARTY_NOTICES.txt)。
 
 DFT Harness 是独立项目。商业 EDA 工具和许可由使用方提供。执行作业需要独立批准，工程签核由项目团队负责。
+
+### 统一调试入口
+
+`dft debug` 会先读取日志，再按已提供的证据协调 DRC、Pattern mismatch、C27 和 X 传播调查。它不会启动 EDA 工具、修改设计或替工程师批准修复。
+
+```sh
+# 只分析日志，保持兼容的详细 JSON 输出
+./dft debug path/to/run.log
+
+# 输出给工程师阅读的调查摘要
+./dft debug path/to/run.log --format text
+
+# 绑定 X 传播调查并保存完整证据包
+./dft debug path/to/run.log --x-case case.json \
+  --netlist inserted.v --wave capture.fst --out debug-session.json
+```
+
+完整调查结果包含日志摘要、分类、证据摘要、调查状态、限制条件和下一步动作。没有波形时不会推断 X 的历史起点。

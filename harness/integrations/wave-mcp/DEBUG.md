@@ -13,7 +13,7 @@ sha256sum -c SHA256SUMS
 python3.9 -IB dft.pyz debug reset/synthetic.log
 ```
 
-结构与波形复核使用独立的 Python 3.11。依赖文件列出已锁定的版本及哈希。隔离网可用已审核的 wheel 目录，给 pip 增加 `--no-index --find-links=/path/to/wheels`。使用 Wave MCP 读取 VCD 需要 GTKWave 的 vcd2fst 在 PATH 中或通过 VCD2FST_BIN 提供可信程序的绝对路径。单文件 FST 无需转换。只有 Wellen 时，把下面的 `--backend both` 改为 `--backend wellen`。
+结构与波形复核使用独立的 Python 3.10 或 3.11。依赖文件列出已锁定的版本及哈希。Python 3.10 使用 `requirements-py310.txt`，Python 3.11 使用 `requirements.txt`。隔离网可用已审核的 wheel 目录，给 pip 增加 `--no-index --find-links=/path/to/wheels`。使用 Wave MCP 读取 VCD 需要 GTKWave 的 vcd2fst 在 PATH 中或通过 VCD2FST_BIN 提供可信程序的绝对路径。单文件 FST 无需转换。只有 Wellen 时，把下面的 `--backend both` 改为 `--backend wellen`。
 
 ```sh
 python3.11 -m venv .venv

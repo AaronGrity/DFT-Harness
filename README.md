@@ -28,6 +28,10 @@ export PATH="$HOME/.local/bin:$PATH"
 dft doctor
 ```
 
+The interactive prompt summarizes local availability. Run `dft doctor --text` for setup hints. For scripts, `dft doctor --require ai --require tessent` returns JSON and exits 2 if a requested check fails. Choices are `ai tessent dc lc questa wave vcd csh pdf`.
+
+Checks never contact models, start EDA tools or check out licenses. The AI check inspects the built-in client's `DFT_API_URL` and `DFT_API_MODEL`. Set `DFT_API_KEY` if authentication is required. Host agents configure their own models. Jobs use site-approved executables that may differ from PATH.
+
 You can also run `./dft` directly from source. For a precompiled supervisor, use the Linux archive on the [releases page](https://github.com/AaronGrity/DFT-Harness/releases) when available. For raw waveforms, see [optional readers and offline installs](docs/development.md#安装与离线部署). The wheel supports `python -m pip install .` in a virtual environment.
 
 ## Quick start
@@ -138,3 +142,15 @@ DFT Harness is open source under the [Apache License, Version 2.0](LICENSE) (Apa
 When redistributing the software, include the license, retain applicable notices and prominently mark files you changed. See [third-party notices](THIRD_PARTY_NOTICES.txt) for the bundled font and Rust dependencies.
 
 DFT Harness is an independent project. Your site supplies commercial EDA tools and licenses. Job execution requires separate approval. Engineering signoff stays with the project team.
+
+### Unified debug entry point
+
+`dft debug` reads the log first, then coordinates DRC, pattern mismatch, C27, and X-propagation investigations from the evidence supplied by the engineer. It never starts an EDA tool, edits a design, or approves a repair.
+
+```sh
+./dft debug path/to/run.log --format text
+./dft debug path/to/run.log --x-case case.json \\
+  --netlist inserted.v --wave capture.fst --out debug-session.json
+```
+
+The session report contains bounded log evidence, investigation status, limitations, and next actions. Without a waveform it does not infer the historical onset of X.

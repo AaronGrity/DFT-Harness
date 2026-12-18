@@ -155,7 +155,7 @@ function waveView() {
  <input hidden id="waveFile" type="file" accept=".json,application/json">
  <button id="waveOpen" class="flat">${icon("import")} 导入波形分析</button></div>`;
   const instructions = `<div class="waveGuide"><h3>查看本地波形</h3>
- <p>在配套 Python 3.11 环境运行诊断命令，保存标准输出的 JSON。按文件类型显示控制窗口或目标信号与可用参考电平，最多每路 4096 个时间点。原始 VCD 或 FST 请先在本机分析。</p>
+ <p>在配套 Python 3.10 或 3.11 环境运行诊断命令，保存标准输出的 JSON。按文件类型显示控制窗口或目标信号与可用参考电平，最多每路 4096 个时间点。原始 VCD 或 FST 请先在本机分析。</p>
  <h3>DRC 控制窗口</h3>
  <pre>python3.11 -IB dft.pyz debug "$LOG" --case "$CASE" --netlist "$NETLIST" --wave "$WAVE" --backend wellen</pre>
  <h3>X 传播</h3>${stepCommand("xtrace")}

@@ -265,6 +265,7 @@ if args.engine:
             put(name, (base / name).read_bytes())
     for name in debug_examples():
         put(name, (base / "integrations/wave-mcp" / name).read_bytes())
+    put("requirements-py310.txt", (base / "integrations/wave-mcp/requirements-py310.txt").read_bytes())
     if not args.cli_only:
         page = dest / "workbench.html"
         subprocess.run(

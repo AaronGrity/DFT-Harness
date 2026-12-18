@@ -649,11 +649,19 @@ pub fn authorize(bytes: &[u8], grant: &Grant, site: &Site, now: u64) -> Result<P
         }
         required.extend(&s.needs);
         inputs.extend(s.reads.iter());
-        let exe = site.tools.get(&s.tool).ok_or("unapproved tool")?;
+        let exe = site
+            .tools
+            .get(&s.tool)
+            .ok_or_else(|| format!("unapproved tool {:?}: check site tool registration", s.tool))?;
         if policy.tools.get(&s.tool) != Some(exe) {
-            return Err("wrong tool".into());
+            return Err(format!("wrong tool {:?}: check project and site policies", s.tool).into());
         }
-        exe.verify()?;
+        exe.verify().map_err(|err| {
+            format!(
+                "{:?}: {err}. Check the approved executable path, permissions and SHA-256",
+                s.tool
+            )
+        })?;
     }
     if !required.is_empty()
         || p.stages

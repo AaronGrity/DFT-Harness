@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-22.04
     strategy:
       matrix:
-        python: ['3.9', '3.11']
+        python: ['3.9', '3.10', '3.11']
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,9 +34,11 @@ jobs:
           "$RUNNER_TEMP/client/bin/dft" doctor
           "$RUNNER_TEMP/client/bin/dft" --plain --example flat --view wave --select drc-overlap
       - name: Check optional readers offline
-        if: matrix.python == '3.11'
+        if: matrix.python != '3.9'
         run: |
-          python -m pip download --only-binary=:all: --require-hashes -r requirements-wave.txt -d "$RUNNER_TEMP/wheels"
+          lock="requirements-wave.txt"
+          if [ "${{ matrix.python }}" = "3.10" ]; then lock="requirements-wave-py310.txt"; fi
+          python -m pip download --only-binary=:all: --require-hashes -r "$lock" -d "$RUNNER_TEMP/wheels"
           DFT_PYTHON="$(command -v python)" ./install.sh --wave --offline --wheelhouse "$RUNNER_TEMP/wheels" --prefix "$RUNNER_TEMP/analysis"
           "$RUNNER_TEMP/analysis/bin/dft" doctor
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

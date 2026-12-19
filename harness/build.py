@@ -137,6 +137,32 @@ def package_files():
     return entries
 
 
+def check_knowledge_manifest(entries):
+    prefix = "skills/tessent-dft-assistant/references/"
+    declared = {name[len(prefix):] for name in entries if name.startswith(prefix)}
+    ordered = [name[len(prefix):] for name in entries if name.startswith(prefix)]
+    root = base / prefix
+    actual = {path.relative_to(root).as_posix() for path in root.rglob("*.md")}
+    extra = sorted(actual - declared)
+    missing = sorted(declared - actual)
+    if extra or missing:
+        detail = []
+        if extra:
+            detail.append("unlisted knowledge reference: " + ", ".join(extra))
+        if missing:
+            detail.append("missing knowledge reference: " + ", ".join(missing))
+        raise SystemExit("; ".join(detail))
+    root_entries = [name for name in ordered if "/" not in name and name != "index.md"]
+    if root_entries != sorted(root_entries):
+        raise SystemExit("knowledge root references must be sorted")
+    if ordered.index("index.md") != len(root_entries):
+        raise SystemExit("knowledge index must follow root references")
+    for domain in ("tessent", "methodology", "debug", "handoff"):
+        domain_entries = [name for name in ordered if name.startswith(domain + "/")]
+        if domain_entries != sorted(domain_entries):
+            raise SystemExit("knowledge %s references must be sorted" % domain)
+
+
 files = package_files() + [
     "HOSTS.md",
     "workbench/functions.json",
@@ -162,14 +188,37 @@ files += [
     for s in [
         "SKILL.md",
         "agents/openai.yaml",
+        "references/chiplet.md",
+        "references/commands.md",
+        "references/owner.md",
+        "references/single-die.md",
         "references/ssn.md",
         "references/stack.md",
-        "references/commands.md",
-        "references/single-die.md",
-        "references/chiplet.md",
-        "references/owner.md",
+        "references/index.md",
+        "references/tessent/commands.md",
+        "references/tessent/common-errors.md",
+        "references/tessent/shell-basics.md",
+        "references/tessent/versions.md",
+        "references/methodology/atpg.md",
+        "references/methodology/edt.md",
+        "references/methodology/ijtag.md",
+        "references/methodology/mbist.md",
+        "references/methodology/multi-die.md",
+        "references/methodology/occ.md",
+        "references/methodology/scan.md",
+        "references/methodology/ssn.md",
+        "references/debug/chain-debug.md",
+        "references/debug/coverage.md",
+        "references/debug/debug-playbooks.md",
+        "references/debug/drc.md",
+        "references/debug/first-miscompare.md",
+        "references/debug/waveform-x.md",
+        "references/handoff/block-delivery.md",
+        "references/handoff/eco-recheck.md",
+        "references/handoff/signoff-checklist.md",
     ]
 ]
+check_knowledge_manifest(files)
 parser = argparse.ArgumentParser()
 parser.add_argument("--out", type=Path, required=True, help="new archive file")
 parser.add_argument(

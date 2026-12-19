@@ -2,8 +2,11 @@
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+
+from dft_agent.core.records import sha
 
 ROOT = Path(__file__).resolve().parents[2]
 LOG = ROOT / "integrations/wave-mcp/reset/synthetic.log"
@@ -40,6 +43,21 @@ class DebugSession(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("INCONCLUSIVE", result.stdout)
 
+    def test_question_creates_local_ai_preview_without_sending(self):
+        result = json.loads(self.run_cli("--question", "请分析 C27").stdout)
+        self.assertTrue(result["advice"]["preview"])
+        self.assertEqual(result["advice"]["task"], "调试")
+        self.assertIn("messages", result["advice"])
+
+    def test_send_requires_an_explicit_disclosure_policy(self):
+        result = subprocess.run(
+            [sys.executable, "-EsB", ROOT / "agent.py", "debug", str(LOG),
+             "--question", "请分析 C27", "--send"],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("--disclosure", result.stderr)
+
     def test_case_keeps_legacy_top_level_investigation(self):
         raw = subprocess.run(
             [sys.executable, "-EsB", ROOT / "agent.py", "debug", str(LOG),
@@ -56,3 +74,34 @@ class DebugSession(unittest.TestCase):
         self.assertEqual(session["schema"], 1)
         self.assertEqual(session["evidence"]["categories"], ["C27"])
         self.assertIn("limitations", session)
+
+    def test_successful_drc_with_same_run_exit_is_reviewable(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            log = root / "rtl.drc.log"
+            log.write_text(
+                "// Tessent Shell 2025.4\n"
+                "// command: set_current_design chip\n"
+                "// command: check_design_rules\n"
+                "// command: exit\n",
+                encoding="utf-8",
+            )
+            log.with_suffix(".exit").write_text("0\n", encoding="ascii")
+            result = subprocess.run(
+                [sys.executable, "-EsB", ROOT / "agent.py", "debug", str(log), "--session"],
+                capture_output=True, text=True, check=True,
+            )
+            session = json.loads(result.stdout)["debug_session"]
+            self.assertEqual(session["decision"], "REVIEW")
+            self.assertEqual(session["evidence"]["exit"], 0)
+            self.assertTrue(session["evidence"]["normal_exit"])
+            self.assertTrue(session["evidence"]["checked_drc"])
+            self.assertIn("工具退出码为 0", session["next_actions"][0])
+
+    def test_case_out_writes_traceable_manifest(self):
+        with tempfile.TemporaryDirectory() as root:
+            case = Path(root) / "case.json"
+            result = json.loads(self.run_cli("--session", "--case-out", str(case)).stdout)
+            self.assertTrue(result["debug_case"]["case_id"].startswith("DC-"))
+            manifest = json.loads(case.read_text(encoding="utf-8"))
+            self.assertEqual(manifest["source"]["session_sha256"], sha(result["debug_session"]))

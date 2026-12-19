@@ -182,6 +182,7 @@ class OwnerStartup(unittest.TestCase):
         self.assertIn("dft_recommend", tools["tools"])
         self.assertTrue((connection / ".codex/config.toml").is_file())
         self.assertTrue((connection / ".pi/mcp.json").is_file())
+        self.assertTrue((connection / ".mcp.json").is_file())
         for name in (
             "pattern/clock.json",
             "pattern/good.vcd",

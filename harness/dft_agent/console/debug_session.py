@@ -53,6 +53,10 @@ def _evidence(report, categories):
     return {
         "log_sha256": report.get("log_sha256"),
         "status": report.get("log_status"),
+        "exit": report.get("exit"),
+        "normal_exit": bool(report.get("normal_exit")),
+        "checked_drc": bool(report.get("checked_drc")),
+        "tessent": report.get("tessent"),
         "error_count": report.get("error_count", 0),
         "warning_count": report.get("warning_count", 0),
         "categories": categories,
@@ -85,7 +89,7 @@ def _investigation(args, report):
     return {"kind": "c27", "result": investigate(args, report)}
 
 
-def _next_actions(categories, investigation):
+def _next_actions(categories, investigation, report):
     actions = [CATEGORY_ACTIONS[k] for k in categories if k in CATEGORY_ACTIONS]
     if investigation:
         result = investigation["result"]
@@ -98,6 +102,17 @@ def _next_actions(categories, investigation):
             actions.append("调查证据不足，先补齐清单、网表、波形或参考数据，不要把假设当作根因。")
         elif status in ("CANDIDATES", "WINDOW_OBSERVED", "PATHS_MATCHED"):
             actions.append("复核调查结果中的时间点和信号值，再决定修复层级并安排回归。")
+    if not actions and report.get("log_status") == "NO_ERROR_DETECTED":
+        if report.get("exit") == 0 and report.get("normal_exit") and report.get("checked_drc"):
+            actions.append(
+                "工具退出码为 0，日志包含 check_design_rules 和正常 exit。进入人工复核，"
+                "补齐 DRC 报告、TSDB 产物及验收条件后再决定是否进入下一阶段。"
+            )
+        else:
+            actions.append(
+                "当前未发现工具错误，但仍缺少完整的退出、检查或交付证据。"
+                "补齐同次 .exit、报告或波形后再判断。"
+            )
     if not actions:
         actions.append("日志没有足够的失败证据。补充工具退出状态、报告或波形后再判断。")
     return list(dict.fromkeys(actions))
@@ -130,7 +145,7 @@ def analyze(args):
         "evidence": _evidence(report, categories),
         "investigation": investigation_summary,
         "decision": "BLOCKED" if blocked else "REVIEW",
-        "next_actions": _next_actions(categories, investigation),
+        "next_actions": _next_actions(categories, investigation, report),
         "limitations": [
             "日志分析不等于 EDA 许可证验证。",
             "没有绑定波形时不会推断信号历史或 X 起点。",
@@ -151,6 +166,8 @@ def render_text(result):
         "DFT Debug Session",
         f"状态       {session['decision']}",
         f"日志状态   {evidence['status']}",
+        f"退出/检查  {evidence.get('exit')} / "
+        f"{'check_design_rules + exit' if evidence.get('normal_exit') and evidence.get('checked_drc') else '证据未齐'}",
         f"分类       {', '.join(evidence['categories']) or '未分类'}",
         f"错误/警告  {evidence['error_count']} / {evidence['warning_count']}",
     ]
@@ -165,4 +182,17 @@ def render_text(result):
             lines.append(f"原因       {investigation['reason']}")
     lines.append("下一步")
     lines.extend("  - " + action for action in session["next_actions"])
+    advice = result.get("advice")
+    if advice:
+        lines.append("AI")
+        if advice.get("preview"):
+            if advice.get("preview_sha256"):
+                lines.append("  - 已生成请求预览，确认 preview_sha256 后再使用 --send")
+                lines.append("  - preview_sha256  " + advice["preview_sha256"])
+            else:
+                lines.append("  - 已生成本地提示词预览。使用 --disclosure 后可生成可确认的发送摘要")
+        elif advice.get("suggestion"):
+            suggestion = advice["suggestion"]
+            lines.append("  - " + suggestion["analysis"])
+            lines.extend("  - " + item for item in suggestion["next_checks"])
     return "\n".join(lines) + "\n"

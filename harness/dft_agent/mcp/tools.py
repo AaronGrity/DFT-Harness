@@ -11,6 +11,39 @@ FINDING_TOOLS = {
     "dft_inspect_window": "Summarize the operator-selected C27 observation window for a finding.",
 }
 
+# This catalog is intentionally static. It is safe to expose before a project
+# disclosure is accepted because it contains no project facts, paths or logs.
+CAPABILITIES = (
+    dict(id="architecture", name="架构规划", entry="dft_plan / dft_stage",
+         detail="查看 DFT 阶段、依赖、工具和缺件"),
+    dict(id="flow", name="Flow 搭建", entry="dft_plan / dft_stage",
+         detail="从 RTL、综合网表、2.5D 或 3D 目标整理可复核流程"),
+    dict(id="debug", name="日志调试", entry="dft_debug",
+         detail="提取 DRC、退出状态、错配和覆盖率证据"),
+    dict(id="waveform", name="波形调查", entry="dft_trace_x / dft_diagnose_mismatch",
+         detail="在已绑定波形和案例后追踪 X、C27 和首个错配"),
+    dict(id="review", name="交付复核", entry="dft_review / dft_delivery",
+         detail="核对阶段交接、运行材料和核级接收缺口"),
+    dict(id="recommend", name="工程建议", entry="dft_recommend",
+         detail="基于已披露证据给出下一项检查和反证条件"),
+)
+
+
+def capabilities():
+    """Return the host-visible catalog without reading project material."""
+    return dict(
+        schema=1,
+        product="DFT Harness",
+        description="Tessent DFT 的只读规划、调试和证据复核层",
+        capabilities=[dict(item) for item in CAPABILITIES],
+        safety=dict(read_only=True, execution_authorized=False, signoff_granted=False),
+        next_steps=[
+            "先调用 dft_recommend，说明当前目标或症状",
+            "再用 dft_plan 或 dft_stage 查看工程范围",
+            "需要执行、修改或签核时回到本地 CLI 和人工审批流程",
+        ],
+    )
+
 
 def facts(name, args, bound):
     from dft_agent.advice.reference import lookup
@@ -65,7 +98,8 @@ def facts(name, args, bound):
 
         return answer(name, args["finding_id"], log, snapshot and snapshot["investigation"])
     if name == "dft_lookup":
-        return dict(hits=lookup(args["query"], bound.get("docs")))
+        hits = lookup(args["query"], bound.get("docs"))
+        return dict(hits=hits, knowledge_gap=not bool(hits))
     base, data = bound["base"], bound["data"]
     if name == "dft_review" and bound.get("run_dir"):
         from dft_agent.flow.planning import project_view
@@ -87,6 +121,8 @@ def facts(name, args, bound):
 
 
 def query(name: str, args: dict, bound: dict) -> dict:
+    if name == "dft_capabilities":
+        return capabilities()
     rules = bound["rules"]
     policy.authorize_tool(rules, bound["data"].get("name"), name)
     ticket = policy.preview({name: facts(name, args, bound)}, "mcp", rules)

@@ -5,6 +5,7 @@ dft_agent/advice/benchmark.py
 dft_agent/advice/changes.py
 dft_agent/advice/disclosure.py
 dft_agent/advice/experience.py
+dft_agent/advice/knowledge.py
 dft_agent/advice/reference.py
 dft_agent/audit/__init__.py
 dft_agent/audit/benches.py
@@ -22,11 +23,14 @@ dft_agent/checks/worker.py
 dft_agent/cli/__init__.py
 dft_agent/cli/advice.py
 dft_agent/cli/arguments.py
+dft_agent/cli/case.py
 dft_agent/cli/connect.py
 dft_agent/cli/console.py
 dft_agent/cli/environment.py
 dft_agent/cli/export.py
 dft_agent/cli/flow.py
+dft_agent/cli/host.py
+dft_agent/cli/knowledge.py
 dft_agent/cli/main.py
 dft_agent/cli/owner.py
 dft_agent/cli/project.py
@@ -59,6 +63,7 @@ dft_agent/core/text.py
 dft_agent/core/watch.py
 dft_agent/diagnostics/__init__.py
 dft_agent/diagnostics/coverage.py
+dft_agent/diagnostics/debug_case.py
 dft_agent/diagnostics/drc.py
 dft_agent/diagnostics/logs.py
 dft_agent/diagnostics/miscompare.py

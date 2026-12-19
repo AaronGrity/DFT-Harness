@@ -44,7 +44,7 @@ ALLOWED = {
    violation_count recheck_status opened_at_ps""",
 }
 FIELD_LIMIT = frozenset(f"{tool}.{key}" for tool, keys in ALLOWED.items() for key in keys.split())
-EXAMPLE_TOOLS = ("dft_plan", "dft_stage", "dft_recommend")
+EXAMPLE_TOOLS = ("dft_capabilities", "dft_plan", "dft_stage", "dft_recommend")
 FILES = (
     "run_dir",
     "delivery",

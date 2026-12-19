@@ -1,10 +1,10 @@
 # DFT Harness
 
-[English](README.md) · [快速上手](#快速上手) · [搭建流程](#从需求搭建-dft-流程) · [CLI 与 GUI](harness/CONSOLE.md) · [MCP 与 Skills](#接入已有-agent) · [架构](ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md#参与改进)
+[English](README.md) · [快速上手](#快速上手) · [搭建流程](#从需求搭建-dft-流程) · [CLI 与 GUI](harness/CONSOLE.md) · [MCP 与 Skills](#接入已有-agent) · [离线知识](#离线-dft-知识) · [架构](ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md#参与改进)
 
 **面向芯片可测性设计（DFT）的 AI Agent Harness，支持 Siemens Tessent。** 通过 SSH 搭建测试流程，从 DRC 告警定位到日志原文，按故障模型核对 ATPG 覆盖率。
 
-**本地检查无需大模型或 API 密钥。** Codex 和 Pi 可通过只读 MCP 服务查询团队批准披露的证据。也可[接入内网 Qwen](harness/HOSTS.md)。
+**推荐通过已有的 Agent 宿主接入。** Codex、Pi 和 Claude Code 提供模型与对话能力，DFT Harness 提供 DFT Skill、只读 MCP 工具和证据边界。内置 API 作为需要显式授权时的备用模型通道。也可[接入内网 Qwen](harness/HOSTS.md)。
 
 随附的示例工程、日志和波形均由本项目自行构造。用自己的设计时，请通过 `-p` 指定工程描述。[查看示例来源与复验步骤](docs/development.md#示例来源与复验)。
 
@@ -106,7 +106,7 @@ review="$(mktemp -d)/review"
 
 ## 接入已有 Agent
 
-`dft connect` 会在新目录中生成 Codex、Pi 配置和配套的 [DFT Skill](harness/skills/tessent-dft-assistant/SKILL.md)。在仓库根目录可以先用合成的测试访问机制（TAM）案例试用。
+`dft connect` 会在新目录中生成 Codex、Pi 和 Claude Code 的 MCP 配置，以及配套的 [DFT Skill](harness/skills/tessent-dft-assistant/SKILL.md)。推荐把生成目录作为 Agent 宿主的工作目录。在仓库根目录可以先用合成的测试访问机制（TAM）案例试用。
 
 ```sh
 host_dir="$(mktemp -d)/dft-host"
@@ -115,17 +115,39 @@ host_dir="$(mktemp -d)/dft-host"
 printf '%s\n' "$host_dir"
 ```
 
-启用前先检查生成的 `.codex/config.toml` 和 `.pi/mcp.json`。按[接入指南](harness/HOSTS.md)配置好宿主后，可以这样问。
+启用前先检查生成的 `.codex/config.toml`、`.pi/mcp.json` 和 `.mcp.json`。可以用 Codex、Pi 或 Claude Code 打开生成目录，再按[接入指南](harness/HOSTS.md)确认 DFT MCP 服务后提问。
+
+生成目录还会提供 `DFT-HARNESS.md` 能力面板、Codex 用的 `AGENTS.md` 和 Claude Code 用的 `CLAUDE.md`。进入目录后运行 `dft host` 可以直接看到当前接入配置、Skill、MCP 工具和只读边界。宿主会话仍需在 Codex、Pi 或 Claude Code 内单独确认。
+
+| 宿主 | 在生成目录中启动 | 检查 DFT MCP 服务 |
+| --- | --- | --- |
+| Codex | `codex` | `codex mcp list` 或 `/mcp` |
+| Pi | `pi` | `pi mcp list` |
+| Claude Code | `claude` | `claude mcp list` 或 `/mcp` |
 
 > 请用 `dft_recommend` 查一下 TAM 的 `FIR_2` 为什么无法重定向，给出证据编号和第一项检查。
 
 预期结果指向路径 `p2` 的证据 `E1`。先检查选择寄存器是否正确更新，再查核内图样。
 
-接入真实工程时，需要指定工程描述和已批准的披露策略。MCP 服务只提供允许披露的字段和只读工具。宿主自带工具的权限需要单独核对。
+接入真实工程时，需要指定工程描述和已批准的披露策略。MCP 服务只提供允许披露的字段和只读工具。宿主自带工具的权限需要单独核对。不要把含有现场路径或授权材料的生成目录提交到公共仓库。
+
+## 离线 DFT 知识
+
+随包知识库包含经过审阅、带版本范围的通用卡片，覆盖 Tessent Shell、Scan、ATPG、OCC、EDT、MBIST、IJTAG、SSN、多裸片访问、DRC、波形 X、首个错配、覆盖率、链调试和签核。卡片提供检查顺序、证据边界和停止条件，工程项目证据仍然优先。
+
+```sh
+./dft knowledge check
+./dft knowledge list
+./dft knowledge search "C4 clock load"
+```
+
+接入 Agent 后，遇到版本敏感的 Tessent 语义、DRC/C4、波形 X、首个错配、ATPG 或 coverage、MBIST、IJTAG/SSN、多裸片访问、ECO 复验、交付和 signoff 问题时，模型应主动调用 `dft_lookup`。返回的是知识卡片引用，不是当前项目观测或签核结论。没有命中时会返回 `knowledge_gap`，这表示本地资料缺口，不能自行编造命令。
+
+可阅读[知识包设计](docs/designs/2026-12-19-offline-dft-knowledge-pack-design.md)和[实现计划](docs/plans/2026-12-19-offline-dft-knowledge-pack.md)了解审阅与打包约定。
 
 ## 构建与验证
 
-运行 `./dft doctor` 查看安装状态，运行 `make test-smoke` 做离线检查。纯源码检出时 `pair_compatible: false` 属于预期，可以直接规划流程和分析日志。构建配套 Rust 监督器后可再检查配对状态。
+运行 `./dft doctor` 查看安装状态，运行 `make test-smoke` 做常规离线检查，运行 `make test-closed-loop` 验证从规划到 Debug Case 的闭环链路。闭环测试使用合成文件，不会启动 EDA。纯源码检出时 `pair_compatible: false` 属于预期，可以直接规划流程和分析日志。构建配套 Rust 监督器后可再检查配对状态。
 
 [构建与升级](docs/development.md) · [按改动找代码](ARCHITECTURE.md#按改动找代码) · [术语](GLOSSARY.md) · [验证边界](harness/VALIDATION.md)
 
@@ -160,3 +182,56 @@ DFT Harness 是独立项目。商业 EDA 工具和许可由使用方提供。执
 ```
 
 完整调查结果包含日志摘要、分类、证据摘要、调查状态、限制条件和下一步动作。没有波形时不会推断 X 的历史起点。
+
+日志旁边需要保留同次运行的 `.exit` 文件。`exit=0`、日志含有 `check_design_rules` 和正常 `exit` 时，调试会话会标为 `REVIEW`，并显示可进入人工复核。这个状态仍不等于阶段签核，仍需核对 DRC 报告、TSDB 产物和项目验收条件。
+
+需要 AI 复核时，先生成本地预览。该步骤不会联网：
+
+```sh
+./dft debug path/to/run.log --question '请根据证据分析首个失败点' --format text
+```
+
+发送前必须准备已批准的披露策略，并使用预览摘要确认精确请求：
+
+```sh
+./dft debug path/to/run.log \
+  --question '请根据证据分析首个失败点' \
+  --disclosure policy.json --project-id chip-a \
+  --send --preview-sha256 PREVIEW_SHA256
+```
+
+### 把调试、修复和回归串成一个 Debug Case
+
+需要把一次问题从首错追到回归结果时，先生成不可变清单。清单只保存有界证据和 SHA-256，不会替代审批，也不会把模型输出直接变成执行命令。
+
+```sh
+# 生成初始清单
+./dft debug path/to/run.log --session --case-out case.json
+
+# 先绑定 AI 复核和冻结计划
+./dft case link case.json --kind advice --file structured-advice.json --out case-advice.json
+./dft plan -p project.json --stage gate.verify --debug-case case-advice.json \
+  --baseline baseline.json --policy policy.json --run-id run1 --out frozen-plan.json
+./dft case link case-advice.json --kind plan --file frozen-plan.json --out case-plan.json
+
+# 首次运行失败后，再串联候选修复、运行和验证结果
+./dft propose --plan frozen-plan.json --advice structured-advice.json \
+  --debug-case case-advice.json > candidate.json
+./dft case link case-plan.json --kind proposal --file candidate.json --out case-proposal.json
+./dft case link case-proposal.json --kind run --file run/published.json --out case-run.json
+./dft case link case-run.json --kind verification --file verify.json --out case-final.json
+./dft case link case-final.json --kind signoff --file signoff.json --out case-signed.json
+./dft case show case-signed.json
+```
+
+`dft suggest --task debug --debug-case case.json` 可以基于同一份有界证据生成结构化建议。`propose --debug-case case-advice.json` 会检查建议文件是否属于该清单。`plan --debug-case case-advice.json` 会要求已有 advice 链接，并把清单摘要哈希写入冻结计划。Rust 监督器只读取原有严格执行字段，不读取 Debug Case 内容。
+
+`dft debug --question` 的模型输出是证据复核，默认不会生成可执行候选。候选文件仍需来自带引用的结构化建议和工程师复核。只有冻结计划中已经绑定父清单的文件才能作为 `plan` 链接加入后续清单。
+
+结构化建议示例
+
+```sh
+./dft suggest '请提出最小修复候选' -p project.json --task debug \
+  --release R1 --object top --assembly chip --debug-case case.json \
+  --disclosure policy.json --send --preview-sha256 PREVIEW_SHA256
+```

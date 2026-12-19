@@ -26,6 +26,7 @@
 | 我要改什么 | 先读 | 先跑哪组测试 |
 | --- | --- | --- |
 | 解析新 DRC 规则或区分新一轮检查 | [logs.read_log](harness/dft_agent/diagnostics/logs.py) 与 [drc.Details](harness/dft_agent/diagnostics/drc.py)，保留规则、发生号、行号和检查轮次 | [debug](harness/tests/debug/test_debug.py) · [追问](harness/tests/console/test_light_facts.py) |
+| 串联一次调试、修复和回归 | [diagnostics.debug_case](harness/dft_agent/diagnostics/debug_case.py) 维护有界证据、外部文件摘要和不可变 successor 清单 | [Debug Case](harness/tests/debug/test_debug_case.py) |
 | 新增设计入口、复用核或跨裸片路径 | [project.intent](harness/dft_agent/project/intent.py)、[project.access](harness/dft_agent/project/access.py) 和 [flow.graph](harness/dft_agent/flow/graph.py) | [工程](harness/tests/project/) · [依赖图](harness/tests/flow/test_flow_graph.py) |
 | 加一种插入或 ATPG 阶段 | [spec.propose](harness/dft_agent/flow/spec.py) 确定前提，[graph.derive](harness/dft_agent/flow/graph.py) 生成依赖，[tcl](harness/dft_agent/flow/tcl.py) 给出草稿 | [Flow 矩阵](harness/tests/flow/test_flow_matrix.py) · [Tcl](harness/tests/flow/test_flow_tcl.py) |
 | 处理某实例的 TC、FC 或 AU 异常 | [audit.jobs](harness/dft_agent/audit/jobs.py)、[comparison](harness/dft_agent/audit/comparison.py) 与 [metrics](harness/dft_agent/audit/metrics.py)。先核对对象、模式、故障模型和分母 | [作业](harness/tests/audit/test_flow_audit.py) · [索引](harness/tests/audit/test_flow_index.py) |

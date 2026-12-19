@@ -1,4 +1,4 @@
-"""Create project-local Codex and Pi connections without installing or starting an agent.
+"""Create project-local Codex, Pi and Claude Code connections without installing or starting an agent.
 
 The host chooses the LLM, prompts and session policy. This process owns the
 read-only DFT tool boundary. A separate path handles all native execution.
@@ -11,6 +11,7 @@ from pathlib import Path
 
 from dft_agent.advice import disclosure as policy
 from dft_agent.cli.arguments import parser
+from dft_agent.cli import host as host_panel
 from dft_agent.core import resources
 from dft_agent.core.errors import require
 from dft_agent.mcp.hosts import EXAMPLE_TOOLS, FILES, context_files
@@ -76,7 +77,10 @@ def _server(args):
     check = parser().parse_args(argv)
     require(check.action == "mcp" and check.strict_tools, "expected strict MCP startup")
     names = dispatch(check, inspect_tools=True)
-    require(names, "no approved DFT tool has the required inputs")
+    require(
+        any(name != "dft_capabilities" for name in names),
+        "no approved DFT tool has the required inputs",
+    )
     return argv, sorted(names)
 
 
@@ -130,8 +134,13 @@ def _files(argv, names):
             }
         }
     }
+    # Claude Code's project-level schema is intentionally kept to its
+    # documented stdio fields. Pi's private settings retain the host-specific
+    # exposure and timeout controls above.
+    claude_settings = {"mcpServers": {"dft": {"type": "stdio", "command": python, "args": cmd}}}
     output = {
         ".pi/mcp.json": _content(settings),
+        ".mcp.json": _content(claude_settings),
         ".codex/config.toml": toml,
         "models.example.json": _content(models),
         ".agents/" + SKILL + "/LICENSE": resources.project_license(),
@@ -153,6 +162,10 @@ def _files(argv, names):
         + "。\n\n"
         + (resources.ASSETS / "HOSTS.md").read_text(encoding="utf-8")
     )
+    source = "合成 TAM 示例" if argv == ["mcp-example"] else "现场项目绑定"
+    output["DFT-HARNESS.md"] = host_panel.panel_document(source, names)
+    output["AGENTS.md"] = host_panel.instruction_document("Codex", names)
+    output["CLAUDE.md"] = host_panel.instruction_document("Claude Code", names)
     return output
 
 
@@ -174,6 +187,8 @@ def run(args):
         "source": "example" if args.example else "project",
         "tools": names,
         "files": sorted(files),
+        "panel": "DFT-HARNESS.md",
+        "next": "运行 dft host 查看接入面板，或打开 DFT-HARNESS.md",
         "execution_authorized": False,
         "signoff_granted": False,
     }

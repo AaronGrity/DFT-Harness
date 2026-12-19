@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 from dft_agent.checks.acceptance import CHECKS, simulation_gate, simulation_targets
-from dft_agent.core.records import compact, unique_pairs
+from dft_agent.core.records import compact, unique_pairs, valid_sha
 from dft_agent.core.resources import digest
 
 
@@ -131,6 +131,10 @@ def encode(plan: dict, baseline: dict, policy: dict) -> bytes:
                   baseline=baseline, policy=policy, inventory=[], input_manifest=inputs,
                   rule_version=1, checker_sha256=baseline["checker_sha256"],
                   revision=baseline["revision"], synthetic=False)
+    if "debug_case_sha256" in plan:
+        if not valid_sha(plan["debug_case_sha256"]):
+            raise ValueError("invalid debug case digest")
+        result["debug_case_sha256"] = plan["debug_case_sha256"]
     if "project_scope" in plan:
         result["project_scope"] = plan["project_scope"]
     for key in ("policy", "baseline"):

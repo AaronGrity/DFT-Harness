@@ -1,6 +1,6 @@
 # Contributing to DFT Harness
 
-[中文指南](#参与改进) · [Getting started](README.md) · [Architecture](ARCHITECTURE.md) · [License](LICENSE)
+[中文指南](#参与改进) · [Getting started](README.md) · [Knowledge cards](#author-a-knowledge-card) · [Architecture](ARCHITECTURE.md) · [License](LICENSE)
 
 Please follow our [code of conduct](CODE_OF_CONDUCT.md). Report suspected vulnerabilities [privately](SECURITY.md).
 
@@ -65,6 +65,26 @@ GitHub Actions runs `make test-smoke` on each PR. First-time contributors may ne
 
 Only submit contributions you are authorized to offer under the [Apache License 2.0](LICENSE). Retain applicable third-party license and attribution notices.
 
+## Author a knowledge card
+
+Knowledge cards are short, reviewable engineering notes. Do not package complete Tessent manuals, customer cases, raw logs, credentials or site paths. Use a Markdown file under `harness/skills/tessent-dft-assistant/references/` and add it to the explicit allowlist in `harness/build.py`.
+
+Every card uses the frontmatter fields `id`, `title`, `domain`, `topic`, `versions`, `design_types`, `evidence` and `status`. Use `status: draft` while writing and `status: reviewed` only after an independent review. `deprecated` and `conflict` remain visible to validation but are excluded from default lookup. Evidence must be `authored-engineering-note`, `vendor-locator`, `site-reviewed`, `synthetic-example` or `user-local-document`. A vendor locator must identify a concrete manual or release section.
+
+Debug playbooks must include non-empty sections named `Candidate causes`, `First checks`, `How to falsify each candidate`, `Evidence that remains insufficient` and `Recheck and stop conditions`. Keep commands version-qualified or describe how to verify them in the installed tool. Never turn a symptom, a model inference or a synthetic example into project evidence.
+
+Run these checks before opening a PR.
+
+```sh
+cd harness
+python3.9 -EsB -m unittest discover -s tests/advice -p 'test_knowledge.py' -v
+python3.9 -B agent.py knowledge check
+cd ..
+make test-smoke
+```
+
+The release build rejects any Markdown reference that is not in the explicit allowlist. Reviewers should check the card source class, version scope, safety scan, required sections and whether the proposed check can falsify its candidate causes.
+
 ## 参与改进
 
 [中文首页](README.zh-CN.md) · [按改动找代码](ARCHITECTURE.md#按改动找代码) · [构建与验证](docs/development.md)
@@ -118,3 +138,23 @@ Only submit contributions you are authorized to offer under the [Apache License 
 GitHub Actions 会为每个 PR 运行 `make test-smoke`。首次贡献可能需要等待维护者批准运行。合并社区贡献前，维护者会审核最新改动，确认 **DFT smoke tests** 通过并处理完审核意见。如需修改，继续推送到原分支即可更新 PR。
 
 提交前，请确认有权按 [Apache License 2.0](LICENSE) 提供相关内容，并保留适用的第三方许可和署名声明。
+
+### 编写知识卡片
+
+知识卡片应是短小、可审阅的工程笔记。不要打包完整 Tessent 手册、客户案例、原始日志、凭据或现场路径。文件放在 `harness/skills/tessent-dft-assistant/references/`，并加入 `harness/build.py` 的显式白名单。
+
+每张卡片的头部包含 `id`、`title`、`domain`、`topic`、`versions`、`design_types`、`evidence` 和 `status`。编写时使用 `status: draft`，独立评审通过后才使用 `status: reviewed`。`deprecated` 和 `conflict` 会参加校验，但默认检索不会把它们当作权威卡片。`evidence` 必须是 `authored-engineering-note`、`vendor-locator`、`site-reviewed`、`synthetic-example` 或 `user-local-document`，其中 vendor locator 必须给出具体手册或版本章节。
+
+Debug playbook 必须包含以下五个非空 section：`Candidate causes`、`First checks`、`How to falsify each candidate`、`Evidence that remains insufficient` 和 `Recheck and stop conditions`。命令若与版本相关，应写清验证方式。不要把症状、模型推断或合成案例写成项目证据。
+
+提交 PR 前运行：
+
+```sh
+cd harness
+python3.9 -EsB -m unittest discover -s tests/advice -p 'test_knowledge.py' -v
+python3.9 -B agent.py knowledge check
+cd ..
+make test-smoke
+```
+
+发行构建会拒绝没有加入显式白名单的 Markdown。评审时检查来源分类、版本范围、安全扫描、必需 section，以及每项检查是否能够证伪对应候选根因。

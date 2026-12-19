@@ -1,10 +1,10 @@
 # DFT Harness
 
-[简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Draft a flow](#draft-a-dft-flow) · [CLI & GUI](harness/CONSOLE.md) · [MCP & Skills](#connect-an-agent) · [Architecture](ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
+[简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Draft a flow](#draft-a-dft-flow) · [CLI & GUI](harness/CONSOLE.md) · [MCP & Skills](#connect-an-agent) · [Offline knowledge](#offline-dft-knowledge) · [Architecture](ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
 
 **An AI agent harness for chip design-for-test (DFT) with Siemens Tessent.** Trace DRC violations to log lines, check ATPG coverage by fault model, and draft flows over SSH.
 
-**Run local checks without a model or API key.** If you use Codex or Pi, the read-only MCP server lets your agent query evidence your team approves. The [host guide](harness/HOSTS.md) also covers an on-premises Qwen endpoint.
+**Recommended integration is through an existing agent host.** Codex, Pi and Claude Code provide the model and conversation. DFT Harness supplies the DFT Skill, read-only MCP tools and evidence boundary. The built-in API is an explicit secondary path for approved model requests. The [host guide](harness/HOSTS.md) also covers an on-premises Qwen endpoint.
 
 All bundled examples, logs and waveforms are synthetic. They come from fixtures and small testbenches written for this repository. [Reproduce the examples](docs/development.md#示例来源与复验).
 
@@ -106,7 +106,7 @@ The project model covers flat and hierarchical chips, 2.5D chiplets and 3D stack
 
 ## Connect an agent
 
-`dft connect` writes Codex and Pi configuration plus a [DFT Skill](harness/skills/tessent-dft-assistant/SKILL.md) into a new directory. Try the synthetic test access mechanism (TAM) case from the checkout root.
+`dft connect` writes Codex, Pi and Claude Code MCP configuration plus a [DFT Skill](harness/skills/tessent-dft-assistant/SKILL.md) into a new directory. Use the host agent as the primary model interface. Try the synthetic test access mechanism (TAM) case from the checkout root.
 
 ```sh
 host_dir="$(mktemp -d)/dft-host"
@@ -115,17 +115,39 @@ host_dir="$(mktemp -d)/dft-host"
 printf '%s\n' "$host_dir"
 ```
 
-Review `.codex/config.toml` and `.pi/mcp.json` before enabling them. Once the [host is connected](harness/HOSTS.md), try this prompt.
+Review `.codex/config.toml`, `.pi/mcp.json` and `.mcp.json` before enabling them. Open the generated directory with Codex, Pi or Claude Code, then confirm the DFT MCP server in that host. Once the [host is connected](harness/HOSTS.md), try this prompt.
+
+The generated directory also contains a `DFT-HARNESS.md` capability panel, `AGENTS.md` for Codex and `CLAUDE.md` for Claude Code. Run `dft host` inside the directory to see the configured host connections, Skill, MCP tools and read-only boundary. The host session itself still needs confirmation in Codex, Pi or Claude Code.
+
+| Host | Start from the generated directory | Check the DFT MCP server |
+| --- | --- | --- |
+| Codex | `codex` | `codex mcp list` or `/mcp` |
+| Pi | `pi` | `pi mcp list` |
+| Claude Code | `claude` | `claude mcp list` or `/mcp` |
 
 > Use `dft_recommend` to investigate `TAM retarget FIR_2`. Cite the evidence and tell me what to check first.
 
 The expected finding is `E1` on path `p2`. Check the selection register update before investigating the core patterns.
 
-For a real design, supply a project profile and an approved disclosure policy. The policy limits which fields the MCP server can return. The host’s own tools have separate permissions.
+For a real design, supply a project profile and an approved disclosure policy. The policy limits which fields the MCP server can return. The host’s own tools have separate permissions. Do not commit a generated connection directory that contains site-specific paths or authorization material.
+
+## Offline DFT knowledge
+
+The built-in pack contains reviewed, version-labelled engineering cards for Tessent Shell, Scan, ATPG, OCC, EDT, MBIST, IJTAG, SSN, multi-die access, DRC, waveform X, first miscompare, coverage, chain debug and signoff. Cards provide checks, evidence boundaries and stop conditions. Project evidence remains authoritative.
+
+```sh
+./dft knowledge check
+./dft knowledge list
+./dft knowledge search "C4 clock load"
+```
+
+When an agent host has `dft_lookup`, the model should call it for version-sensitive Tessent semantics, DRC/C4, waveform X, first miscompare, ATPG or coverage, MBIST, IJTAG/SSN, multi-die access, ECO recheck and handoff/signoff questions. A result is a knowledge-card citation. It is not a project observation or a signoff decision. A no-hit response contains `knowledge_gap`, which marks a missing local reference and must not be filled with an invented command.
+
+The [knowledge-pack design](docs/designs/2026-12-19-offline-dft-knowledge-pack-design.md) and [implementation plan](docs/plans/2026-12-19-offline-dft-knowledge-pack.md) describe the review and packaging contracts.
 
 ## Build and verify
 
-Run `./dft doctor` to inspect the installation and `make test-smoke` for offline tests. A source checkout reports `pair_compatible: false` until you build a matching Rust supervisor. Planning and log inspection work directly from source.
+Run `./dft doctor` to inspect the installation, `make test-smoke` for broad offline checks, and `make test-closed-loop` to exercise the planning-to-Debug-Case lifecycle. The closed-loop test uses synthetic files and does not invoke EDA. A source checkout reports `pair_compatible: false` until you build a matching Rust supervisor. Planning and log inspection work directly from source.
 
 [Build and upgrade](docs/development.md) · [Code map](ARCHITECTURE.md) · [Terminology](GLOSSARY.md) · [Validation scope](harness/VALIDATION.md)
 
@@ -154,3 +176,54 @@ DFT Harness is an independent project. Your site supplies commercial EDA tools a
 ```
 
 The session report contains bounded log evidence, investigation status, limitations, and next actions. Without a waveform it does not infer the historical onset of X.
+
+Keep the same-run `.exit` file beside the log. When `exit=0` and the log contains `check_design_rules` followed by a normal `exit`, the session is `REVIEW` and shows that it is ready for human review. This still is not stage signoff. Check the DRC report, TSDB deliverables and project acceptance conditions before advancing.
+
+To request an AI review, first create a local preview. This step does not contact the model:
+
+```sh
+./dft debug path/to/run.log --question 'Analyze the first failure using the evidence' --format text
+```
+
+Sending requires an approved disclosure policy and an exact preview digest:
+
+```sh
+./dft debug path/to/run.log \\
+  --question 'Analyze the first failure using the evidence' \\
+  --disclosure policy.json --project-id chip-a \\
+  --send --preview-sha256 PREVIEW_SHA256
+```
+
+### Link debugging, repair and regression with a Debug Case
+
+When one issue must be followed from the first error through regression, create an immutable manifest. It stores bounded evidence and SHA-256 digests. It does not grant approval or turn model output into an executable command.
+
+```sh
+./dft debug path/to/run.log --session --case-out case.json
+# Bind the structured review and frozen plan first.
+./dft case link case.json --kind advice --file structured-advice.json --out case-advice.json
+./dft plan -p project.json --stage gate.verify --debug-case case-advice.json \\
+  --baseline baseline.json --policy policy.json --run-id run1 --out frozen-plan.json
+./dft case link case-advice.json --kind plan --file frozen-plan.json --out case-plan.json
+
+# After the first run fails, link the candidate repair, run and verification.
+./dft propose --plan frozen-plan.json --advice structured-advice.json \\
+  --debug-case case-advice.json > candidate.json
+./dft case link case-plan.json --kind proposal --file candidate.json --out case-proposal.json
+./dft case link case-proposal.json --kind run --file run/published.json --out case-run.json
+./dft case link case-run.json --kind verification --file verify.json --out case-final.json
+./dft case link case-final.json --kind signoff --file signoff.json --out case-signed.json
+./dft case show case-signed.json
+```
+
+`dft suggest --task debug --debug-case case.json` can produce a structured suggestion from the same bounded evidence. `propose --debug-case case-advice.json` checks that the advice file belongs to the case. `plan --debug-case case-advice.json` requires an advice link and writes the case digest into the frozen plan. The Rust supervisor reads only its existing strict execution fields and ignores the Debug Case contents.
+
+The model output from `dft debug --question` is an evidence review and does not create an executable candidate by default. A candidate still comes from a cited structured suggestion and engineer review. A plan can be linked only when it pins the parent case digest.
+
+Example structured suggestion request
+
+```sh
+./dft suggest 'Propose the smallest repair candidate' -p project.json --task debug \\
+  --release R1 --object top --assembly chip --debug-case case.json \\
+  --disclosure policy.json --send --preview-sha256 PREVIEW_SHA256
+```

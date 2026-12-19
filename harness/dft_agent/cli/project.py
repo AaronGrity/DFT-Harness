@@ -51,6 +51,13 @@ def initialize(args):
 
 def plan_command(base, data, args):
     result = plan_view(base, data, args.stage, intent_file=args.intent)
+    if args.debug_case:
+        from dft_agent.diagnostics import debug_case
+
+        case, stamp = debug_case.load(args.debug_case)
+        debug_case.verify_links(case)
+        debug_case.require_link(case, "advice")
+        result["debug_case_sha256"] = stamp
     if any(v is not None for v in (args.baseline, args.policy, args.run_id)):
         from dft_agent.checks import freeze
 

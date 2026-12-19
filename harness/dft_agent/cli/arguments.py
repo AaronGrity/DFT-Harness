@@ -22,7 +22,7 @@ def register_hosts(sub):
     from dft_agent.mcp.hosts import FILES
 
     parser = sub.add_parser(
-        "connect", help="Create a new local Codex / Pi work directory with shared DFT skills"
+        "connect", help="Create a new local Codex / Pi / Claude Code work directory with shared DFT skills"
     )
     parser.add_argument("--out", type=Path, required=True, help="new directory, never an existing project")
     parser.add_argument("--example", action="store_true", help="use only the fixed synthetic TAM case")
@@ -34,6 +34,21 @@ def register_hosts(sub):
     parser.add_argument("--library", type=Path, action="append", default=[])
     parser.add_argument("--backend", choices=("wave-mcp", "wellen", "both"))
     sub.add_parser("mcp-example", help="Serve only the built-in synthetic TAM case over stdio")
+    host = sub.add_parser("host", help="显示 Codex、Claude Code 和 Pi 的 DFT Harness 接入面板")
+    host.add_argument("--path", type=Path, default=Path.cwd(), help="宿主接入目录，默认当前目录")
+    host.add_argument("--json", action="store_true", help="输出机器可读的连接状态")
+
+
+def register_knowledge(sub):
+    command = sub.add_parser("knowledge", help="检查、列出和检索离线 DFT 知识卡片")
+    operations = command.add_subparsers(dest="operation", required=True)
+    for name in ("check", "list", "search"):
+        operation = operations.add_parser(name)
+        operation.add_argument("--docs", type=Path, help="显式知识卡片目录")
+        operation.add_argument("--include-draft", action="store_true")
+        operation.add_argument("--include-deprecated", action="store_true")
+        if name == "search":
+            operation.add_argument("query")
 
 
 class SafeParser(argparse.ArgumentParser):
@@ -65,6 +80,16 @@ def parser():
 
     workbench.register(sub)
     register_hosts(sub)
+    register_knowledge(sub)
+    case = sub.add_parser("case", help="查看或串联一个不可变 Debug Case 清单")
+    case_ops = case.add_subparsers(dest="operation", required=True)
+    show_case = case_ops.add_parser("show", help="显示 Debug Case 当前状态")
+    show_case.add_argument("case", type=Path)
+    link_case = case_ops.add_parser("link", help="将建议、计划、运行或验证文件串联到新清单")
+    link_case.add_argument("case", type=Path)
+    link_case.add_argument("--kind", choices=("advice", "proposal", "plan", "run", "verification", "signoff"), required=True)
+    link_case.add_argument("--file", type=Path, required=True)
+    link_case.add_argument("--out", type=Path, required=True)
     from dft_agent.cli import flow as flow_cli
 
     flow_cli.register(sub)
@@ -83,7 +108,7 @@ def parser():
 
     doctor = sub.add_parser("doctor", help="Check local availability without starting tools or contacting a model")
     doctor.add_argument("--text", action="store_true", help="显示本机环境和修复建议")
-    doctor.add_argument("--require", choices=(*checks, "ai", "wave", "vcd"), action="append", default=[],
+    doctor.add_argument("--require", choices=(*checks, "ai", "wave", "vcd", "knowledge"), action="append", default=[],
                         help="指定本机检查项，可重复。缺项返回 2，不验证许可证或网络")
     qualify = sub.add_parser("qualify", help="Recheck reviewed site snapshots offline")
     qualify.add_argument("--records", type=Path, required=True)
@@ -162,12 +187,14 @@ def parser():
             cmd.add_argument("--baseline", type=Path)
             cmd.add_argument("--policy", type=Path)
             cmd.add_argument("--run-id")
+            cmd.add_argument("--debug-case", type=Path, help="绑定已串联 advice 的 Debug Case 清单")
         if name in ("approve", "run", "propose"):
             cmd.add_argument("--plan", type=Path, required=True)
         if name == "run":
             cmd.add_argument("directory", type=Path, nargs="?")
         if name == "propose":
             cmd.add_argument("--advice", type=Path, required=True)
+            cmd.add_argument("--debug-case", type=Path, help="验证 advice 属于指定 Debug Case")
         if name == "trial":
             cmd.add_argument("--candidate", type=Path, required=True)
         if name in ("trial", "export", "resume", "cancel", "status", "verify"):
@@ -180,6 +207,12 @@ def parser():
             cmd.add_argument("--format", choices=("json", "text"), default="json")
             cmd.add_argument("--session", action="store_true", help="include the unified evidence session in JSON output")
             cmd.add_argument("--out", type=Path, help="write the unified JSON session report to a new file")
+            cmd.add_argument("--case-out", type=Path, help="write a new immutable Debug Case manifest")
+            cmd.add_argument("--question", help="prepare an evidence-bound AI review question")
+            cmd.add_argument("--disclosure", type=Path, help="approved model disclosure policy for --send")
+            cmd.add_argument("--project-id", default="local", help="disclosure project ID, default local")
+            cmd.add_argument("--preview-sha256", help="confirm the exact AI request preview before --send")
+            cmd.add_argument("--send", action="store_true", help="send the confirmed AI review request")
             for flag in ("sdf", "reference", "recheck", "recheck-log"):
                 cmd.add_argument("--" + flag, type=Path)
         if name == "trace-x":
@@ -232,7 +265,8 @@ def parser():
             cmd.add_argument(
                 "--task", required=True, choices=("architecture", "atpg", "interconnect", "debug")
             )
-            cmd.add_argument("--docs", type=Path, required=True, help="trusted schema 1 project catalog")
+            cmd.add_argument("--docs", type=Path, help="trusted schema 1 project catalog")
+            cmd.add_argument("--debug-case", type=Path, help="use bounded evidence from a Debug Case")
             for field in ("release", "object", "assembly"):
                 cmd.add_argument("--" + field, required=True)
         if name == "ask":

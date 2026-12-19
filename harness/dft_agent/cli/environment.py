@@ -61,7 +61,15 @@ def render(report):
     lines = ["本机环境 · 仅检查配置与 PATH，未连接模型或检查 EDA 许可证"]
     for key, check in report["capabilities"].items():
         if check["ok"]:
-            status = "已配置，未联网验证" if key == "ai" else "已发现"
+            if key == "ai":
+                status = "已配置，未联网验证"
+            elif key == "knowledge":
+                pack = report.get("knowledge", {})
+                status = "已验证 revision=%s，reviewed=%s" % (
+                    pack.get("pack_revision") or "-", pack.get("reviewed_count", 0)
+                )
+            else:
+                status = "已发现"
         else:
             status = check["hint"]
         lines.append(f"{check['label']}（{check['purpose']}）  {status}")

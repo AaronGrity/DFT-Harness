@@ -175,6 +175,43 @@ def pack(question, project=None, stage=None, log=None, docs=None, verified=None)
     )
 
 
+def debug_pack(question, session):
+    """Create a bounded, evidence-numbered prompt from a unified debug session."""
+    if not isinstance(question, str) or not 0 < len(question.strip()) <= 600:
+        raise ValueError("debug question must contain 1..600 characters")
+    if not isinstance(session, dict) or session.get("schema") != 1:
+        raise ValueError("invalid debug session")
+    evidence = session.get("evidence")
+    if not isinstance(evidence, dict):
+        raise ValueError("debug evidence missing")
+    bounded = {
+        "status": evidence.get("status"),
+        "categories": evidence.get("categories", [])[:16],
+        "error_count": evidence.get("error_count", 0),
+        "warning_count": evidence.get("warning_count", 0),
+        "first_errors": [
+            {"line": row.get("line"), "kind": row.get("kind")}
+            for row in evidence.get("first_errors", [])[:5]
+            if isinstance(row, dict)
+        ],
+        "drc_findings": evidence.get("drc_findings", [])[:20],
+        "miscompares": evidence.get("miscompares", [])[:20],
+        "coverage_pct": evidence.get("coverage_pct", {}),
+        "investigation": session.get("investigation"),
+        "decision": session.get("decision"),
+        "next_actions": session.get("next_actions", [])[:12],
+    }
+    refs = {"E1": bounded}
+    content = json.dumps(dict(question=question.strip(), evidence=refs), ensure_ascii=False)
+    return dict(
+        task="调试",
+        question=question.strip(),
+        evidence=refs,
+        messages=[dict(role="system", content=_instruction("调试")),
+                  dict(role="user", content=content)],
+    )
+
+
 def _instruction(mode):
     skill = (SKILL / "SKILL.md").read_text(encoding="utf-8")
     instruction = skill.split("## " + mode + "\n", 1)[1].split("\n## ", 1)[0].strip()

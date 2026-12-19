@@ -60,10 +60,18 @@ def run(args):
         from dft_agent.cli import connect
 
         return connect.run(args)
+    if action == "host":
+        from dft_agent.cli import host
+
+        return host.command(args)
     if action == "mcp-example":
         from dft_agent.mcp.hosts import serve_example
 
         return serve_example()
+    if action == "case":
+        from dft_agent.cli import case
+
+        return case.command(args)
     if action in ("mcp", "query"):
         from dft_agent.mcp.startup import dispatch
 
@@ -84,11 +92,21 @@ def run(args):
         from dft_agent.advice.experience import command
 
         return command(args)
+    if action == "knowledge":
+        from dft_agent.cli.knowledge import command
+
+        return command(args)
     if action == "propose":
         from dft_agent.advice import changes
         from dft_agent.checks import freeze
 
-        return changes.propose(freeze.load(args.advice), freeze.load(args.plan))
+        advice = freeze.load(args.advice)
+        # ``dft debug --question ... --out`` stores the complete report.  The
+        # proposal reader accepts that envelope as well as a direct advice
+        # record, while the case link still pins the complete report bytes.
+        if isinstance(advice.get("advice"), dict):
+            advice = advice["advice"]
+        return changes.propose(advice, freeze.load(args.plan), args.debug_case, args.advice)
     if action in ("approve", "run", "trial", "export", "resume", "status", "cancel"):
         from dft_agent.cli.supervise import execute
 
@@ -120,6 +138,8 @@ def run(args):
     if action == "doctor":
         from dft_agent.cli.environment import discover
         from dft_agent.runs.qualification import installed_engine, pair
+        from dft_agent.advice.knowledge import pack_status
+        from dft_agent.core.resources import ASSETS
 
         paths, checks = discover()
 
@@ -128,6 +148,14 @@ def run(args):
         except (OSError, ValueError, KeyError, TypeError):
             versions = None
         optional = optional_components(bool(versions))
+        knowledge = pack_status(ASSETS / "skills" / "tessent-dft-assistant" / "references")
+        checks["knowledge"] = dict(
+            label="DFT knowledge pack",
+            purpose="离线 DFT 知识卡片",
+            ok=knowledge["ok"],
+            missing=[] if knowledge["ok"] else ["knowledge pack"],
+            hint="; ".join(knowledge["errors"]) if not knowledge["ok"] else "",
+        )
         missing = [name for name, version in optional["waveform_packages"].items() if not version]
         for key, purpose in (("wave", "FST 读取"), ("vcd", "VCD 转换及读取")):
             gaps = missing + (["vcd2fst"] if key == "vcd" and not optional["vcd2fst"] else [])
@@ -146,6 +174,7 @@ def run(args):
             api_configured=bool(os.getenv("DFT_API_URL") and os.getenv("DFT_API_MODEL")),
             api_key_present=bool(os.getenv("DFT_API_KEY")),
             optional=optional,
+            knowledge=knowledge,
             live_checks=False,
         )
     if action == "guide":
@@ -205,6 +234,17 @@ def main():
 
             return bridge(args)
         result = run(args)
+        if args.action == "debug" and args.question:
+            from dft_agent.cli.advice import debug_session
+
+            result = dict(result, advice=debug_session(result, args))
+        if args.action == "debug" and args.case_out:
+            from dft_agent.diagnostics import debug_case
+
+            case = debug_case.create(result["debug_session"], args.project_id, args.log)
+            args.case_out.parent.mkdir(parents=True, exist_ok=True)
+            stamp = debug_case.write(case, args.case_out)
+            result = dict(result, debug_case=debug_case.summary(case, stamp))
         if args.action == "flow" and args.operation == "audit":
             from dft_agent.audit.jobs import render
 
@@ -282,11 +322,13 @@ def main():
             "recommend",
             "workbench",
             "connect",
+            "host",
             "mcp-example",
             "init",
             "architect",
             "flow",
             "wave-record",
+            "case",
         ):
             from dft_agent.core.errors import error_message
 

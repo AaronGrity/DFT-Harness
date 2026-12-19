@@ -16,6 +16,7 @@ The selected approach is a Markdown knowledge pack with deterministic keyword se
 - Make the knowledge readable and editable in ordinary Markdown.
 - Keep Python 3.9, 3.10, and 3.11 support without a new runtime dependency.
 - Return stable search results with source, version, scope, and evidence metadata.
+- Preserve senior DFT investigation experience as ordered, falsifiable playbooks.
 - Give Codex, Claude Code, Pi, CLI, and MCP the same search behavior.
 - Preserve project disclosure, read-only MCP, and signoff boundaries.
 - Make knowledge contributions reviewable through deterministic checks.
@@ -54,7 +55,8 @@ references/
 │   ├── waveform-x.md
 │   ├── first-miscompare.md
 │   ├── coverage.md
-│   └── chain-debug.md
+│   ├── chain-debug.md
+│   └── debug-playbooks.md
 └── handoff/
     ├── block-delivery.md
     ├── eco-recheck.md
@@ -92,6 +94,41 @@ last_reviewed: 2026-12-19
 ```
 
 The first release uses comma-separated metadata values. A standard-library parser handles the header without adding a YAML dependency. `status` controls default visibility. `evidence` identifies the source class.
+
+## Experience cards
+
+The pack must capture practical DFT judgment, not just command syntax. Experience cards use the same Markdown format and add a decision sequence.
+
+```markdown
+---
+id: debug.x.first-unknown
+title: First unknown during scan capture
+domain: debug
+topic: waveform-x
+versions: 2025.4
+design_types: flat,2.5d,3d
+evidence: site-reviewed
+status: reviewed
+---
+
+# First unknown during scan capture
+
+## Symptom
+
+## Candidate causes
+
+## First checks
+
+## Expected observations
+
+## How to falsify each candidate
+
+## Evidence that remains insufficient
+
+## Recheck and stop conditions
+```
+
+An experience card records the order of investigation, the reason for that order, common misleading observations, and the evidence needed to close a candidate. It does not convert a symptom into a guaranteed root cause. A real case must be anonymized and marked with its evidence class. A synthetic case remains explicitly synthetic.
 
 ## Source classes and status
 
@@ -141,9 +178,9 @@ The existing `dft_lookup` argument shape remains compatible. Its result gains me
 
 ## Validation and tests
 
-`dft knowledge check` validates unique IDs, required metadata, allowed values, required sections, source references, safe text, and release inclusion. It rejects credentials, absolute project paths, and raw log payloads in built-in cards.
+`dft knowledge check` validates unique IDs, required metadata, allowed values, required sections, source references, safe text, and release inclusion. It also requires experience cards to state candidate causes, first checks, falsification conditions, insufficient evidence, and stop conditions. It rejects credentials, absolute project paths, and raw log payloads in built-in cards.
 
-Tests cover metadata parsing, recursive discovery, default status filtering, alias scoring, Chinese queries, deterministic ordering, version warnings, no-hit gaps, CLI and MCP result equivalence, and Python 3.9 compatibility. Existing project disclosure, MCP policy, and release tests remain unchanged in meaning.
+Tests cover metadata parsing, recursive discovery, default status filtering, alias scoring, Chinese queries, deterministic ordering, version warnings, no-hit gaps, experience-card completeness, CLI and MCP result equivalence, and Python 3.9 compatibility. Existing project disclosure, MCP policy, and release tests remain unchanged in meaning.
 
 ## Rollout
 

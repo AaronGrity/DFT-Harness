@@ -2,6 +2,7 @@
 
 import json
 import re
+import unicodedata
 from pathlib import Path
 
 from dft_agent.mcp.tools import CAPABILITIES
@@ -131,6 +132,11 @@ def _mark(value):
     return "已配置" if value else "未发现"
 
 
+def _pad(text, width):
+    used = sum(2 if unicodedata.east_asian_width(char) in ("W", "F") else 1 for char in text)
+    return text + " " * max(0, width - used)
+
+
 def _host_mark(item):
     if not item["configured"]:
         return "未发现"
@@ -156,7 +162,7 @@ def render(panel):
         "可用能力",
     ]
     for item in panel["capabilities"]:
-        lines.append(f"  {item['name']:<10} {item['entry']:<34} {item['detail']}")
+        lines.append(f"  {_pad(item['name'], 10)} {_pad(item['entry'], 34)} {item['detail']}")
     lines.extend([
         "",
         "安全边界",

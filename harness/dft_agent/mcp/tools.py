@@ -35,7 +35,7 @@ def capabilities():
         schema=1,
         product="DFT Harness",
         description="Tessent DFT 的只读规划、调试和证据复核层",
-        capabilities=list(CAPABILITIES),
+        capabilities=[dict(item) for item in CAPABILITIES],
         safety=dict(read_only=True, execution_authorized=False, signoff_granted=False),
         next_steps=[
             "先调用 dft_recommend，说明当前目标或症状",

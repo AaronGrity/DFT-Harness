@@ -269,6 +269,28 @@ class HostSetup(unittest.TestCase):
         self.assertTrue(panel["skill"]["installed"])
         self.assertTrue(panel["mcp"]["configured"])
         self.assertTrue(panel["safety"]["read_only"])
+        self.assertFalse(panel["runtime_verified"])
+
+    def test_host_panel_handles_invalid_and_disabled_host_configs(self):
+        self.setup_client("--example")
+        claude = self.out / ".mcp.json"
+        claude.write_text("[]", encoding="utf-8")
+        panel = call(self.cmd, self.base, "host", "--path", self.out, "--json")
+        self.assertFalse(panel["hosts"]["claude_code"]["configured"])
+        self.assertTrue(panel["connected"])
+
+        claude.write_text(
+            json.dumps({"mcpServers": {"dft": {"command": "dft", "args": [], "enabled": False}}}),
+            encoding="utf-8",
+        )
+        panel = call(self.cmd, self.base, "host", "--path", self.out, "--json")
+        self.assertTrue(panel["hosts"]["claude_code"]["configured"])
+        self.assertFalse(panel["hosts"]["claude_code"]["enabled"])
+
+        codex = self.out / ".codex/config.toml"
+        codex.write_text("# [mcp_servers.dft]\ncommand = 'elsewhere'\n", encoding="utf-8")
+        panel = call(self.cmd, self.base, "host", "--path", self.out, "--json")
+        self.assertFalse(panel["hosts"]["codex"]["configured"])
 
     def test_site_context_intersection_and_revocation(self):
         args = ["-p", PROFILE, "--disclosure", self.rules]

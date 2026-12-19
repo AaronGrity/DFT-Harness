@@ -117,7 +117,7 @@ printf '%s\n' "$host_dir"
 
 启用前先检查生成的 `.codex/config.toml`、`.pi/mcp.json` 和 `.mcp.json`。可以用 Codex、Pi 或 Claude Code 打开生成目录，再按[接入指南](harness/HOSTS.md)确认 DFT MCP 服务后提问。
 
-生成目录还会提供 `DFT-HARNESS.md` 能力面板、Codex 用的 `AGENTS.md` 和 Claude Code 用的 `CLAUDE.md`。进入目录后运行 `dft host` 可以直接看到当前连接、Skill、MCP 工具和只读边界。
+生成目录还会提供 `DFT-HARNESS.md` 能力面板、Codex 用的 `AGENTS.md` 和 Claude Code 用的 `CLAUDE.md`。进入目录后运行 `dft host` 可以直接看到当前接入配置、Skill、MCP 工具和只读边界。宿主会话仍需在 Codex、Pi 或 Claude Code 内单独确认。
 
 | 宿主 | 在生成目录中启动 | 检查 DFT MCP 服务 |
 | --- | --- | --- |

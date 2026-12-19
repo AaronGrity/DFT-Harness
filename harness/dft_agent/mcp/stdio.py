@@ -22,6 +22,15 @@ def tool(name, description, arg=None):
     )
 
 
+def _visible_tools(tools, current):
+    """Keep the static catalog visible only while a real tool is authorized."""
+    if current is None:
+        return list(tools)
+    if not any(name != "dft_capabilities" for name in current):
+        return []
+    return [t for t in tools if t["name"] == "dft_capabilities" or t["name"] in current]
+
+
 def serve(base, data, docs=None, log=None, stdin=None, stdout=None, rules=None,
           run_dir=None, profile=None, snapshot=None, x_view=None, pattern_view=None, delivery=None,
           strict=False, inspect_tools=False):
@@ -97,17 +106,7 @@ def serve(base, data, docs=None, log=None, stdin=None, stdout=None, rules=None,
                 reply["error"] = dict(code=-32002, message="not initialized")
             elif method == "tools/list":
                 current = policy.permitted_tools(rules) if strict else None
-                visible = (
-                    [t for t in tools if current is None or t["name"] in current]
-                    if current is None
-                    else ([
-                        t for t in tools
-                        if t["name"] == "dft_capabilities" or t["name"] in current
-                    ] if any(name != "dft_capabilities" for name in current) else [])
-                )
-                reply["result"] = dict(
-                    tools=visible
-                )
+                reply["result"] = dict(tools=_visible_tools(tools, current))
             elif method == "tools/call":
                 name, args = params.get("name"), params.get("arguments", {})
                 spec = next((t for t in tools if t["name"] == name), None)

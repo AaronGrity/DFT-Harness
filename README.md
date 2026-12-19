@@ -117,7 +117,7 @@ printf '%s\n' "$host_dir"
 
 Review `.codex/config.toml`, `.pi/mcp.json` and `.mcp.json` before enabling them. Open the generated directory with Codex, Pi or Claude Code, then confirm the DFT MCP server in that host. Once the [host is connected](harness/HOSTS.md), try this prompt.
 
-The generated directory also contains a `DFT-HARNESS.md` capability panel, `AGENTS.md` for Codex and `CLAUDE.md` for Claude Code. Run `dft host` inside the directory to see the active host connections, Skill, MCP tools and read-only boundary.
+The generated directory also contains a `DFT-HARNESS.md` capability panel, `AGENTS.md` for Codex and `CLAUDE.md` for Claude Code. Run `dft host` inside the directory to see the configured host connections, Skill, MCP tools and read-only boundary. The host session itself still needs confirmation in Codex, Pi or Claude Code.
 
 | Host | Start from the generated directory | Check the DFT MCP server |
 | --- | --- | --- |

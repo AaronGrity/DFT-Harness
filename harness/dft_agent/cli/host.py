@@ -21,8 +21,23 @@ def _json_server(root, name):
         return None
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        server = data.get("mcpServers", {}).get("dft")
-        return server if isinstance(server, dict) else None
+        if not isinstance(data, dict) or not isinstance(data.get("mcpServers"), dict):
+            return None
+        server = data["mcpServers"].get("dft")
+        if (
+            not isinstance(server, dict)
+            or not isinstance(server.get("command"), str)
+            or not isinstance(server.get("args"), list)
+            or not all(isinstance(item, str) for item in server["args"])
+        ):
+            return None
+        tools = server.get("tools", [])
+        if not isinstance(tools, list) or not all(isinstance(item, str) for item in tools):
+            return None
+        enabled = server.get("enabled", True)
+        if not isinstance(enabled, bool):
+            return None
+        return dict(server, tools=tools, enabled=enabled)
     except (OSError, ValueError, TypeError):
         return None
 
@@ -35,16 +50,26 @@ def _codex_server(root):
         text = path.read_text(encoding="utf-8")
     except OSError:
         return None
-    if "[mcp_servers.dft]" not in text:
+    match = re.search(r"(?ms)^\[mcp_servers\.dft\]\s*(.*?)(?=^\[|\Z)", text)
+    if not match:
         return None
-    match = re.search(r"enabled_tools\s*=\s*(\[[^\]]*\])", text, re.S)
+    section = match[1]
+    if not re.search(r"(?m)^\s*command\s*=\s*.+$", section):
+        return None
+    if not re.search(r"(?m)^\s*args\s*=\s*.+$", section):
+        return None
+    tools_match = re.search(r"enabled_tools\s*=\s*(\[[^\]]*\])", section, re.S)
     tools = []
-    if match:
+    if tools_match:
         try:
-            tools = json.loads(match[1])
+            candidate = json.loads(tools_match[1])
+            if isinstance(candidate, list) and all(isinstance(item, str) for item in candidate):
+                tools = candidate
         except ValueError:
             pass
-    return {"tools": tools, "enabled": "enabled = true" in text}
+    enabled_match = re.search(r"(?m)^\s*enabled\s*=\s*(true|false)\s*(?:#.*)?$", section)
+    enabled = enabled_match is None or enabled_match[1] == "true"
+    return {"tools": tools, "enabled": enabled}
 
 
 def _skill(root):
@@ -71,16 +96,23 @@ def inspect(root=None):
         "claude_code": _json_server(root, ".mcp.json"),
         "pi": _json_server(root, ".pi/mcp.json"),
     }
+    skill = _skill(root)
     configured = [name for name, value in servers.items() if value is not None]
+    active = [name for name, value in servers.items()
+              if value is not None and value.get("enabled", True) is not False]
+    active_servers = {name: servers[name] for name in active}
     return dict(
         schema=1,
         product="DFT Harness",
         workspace=str(root),
-        connected=bool(configured and _skill(root)["installed"]),
-        hosts={name: dict(configured=value is not None, tools=(value or {}).get("tools", []))
+        connected=bool(active and skill["installed"]),
+        runtime_verified=False,
+        hosts={name: dict(configured=value is not None,
+                          enabled=value is not None and value.get("enabled", True) is not False,
+                          tools=(value or {}).get("tools", []))
                for name, value in servers.items()},
-        skill=_skill(root),
-        mcp=dict(configured=bool(configured), server="dft", tools=list(_tool_names(servers))),
+        skill=skill,
+        mcp=dict(configured=bool(active), server="dft", tools=list(_tool_names(active_servers))),
         capabilities=[dict(item) for item in CAPABILITIES],
         safety=dict(read_only=True, execution_authorized=False, signoff_granted=False),
     )
@@ -99,18 +131,25 @@ def _mark(value):
     return "已配置" if value else "未发现"
 
 
+def _host_mark(item):
+    if not item["configured"]:
+        return "未发现"
+    return "已配置" if item["enabled"] else "已禁用"
+
+
 def render(panel):
     hosts = panel["hosts"]
     lines = [
         "DFT Harness · Host Panel",
         "=" * 28,
-        f"连接状态  {'已连接' if panel['connected'] else '未完成接入'}",
+        f"接入文件  {'已配置' if panel['connected'] else '未完成接入'}",
+        f"宿主会话  {'未验证' if not panel['runtime_verified'] else '已验证'}",
         f"工作目录  {panel['workspace']}",
         "",
         "宿主配置",
-        f"  Codex        {_mark(hosts['codex']['configured'])}",
-        f"  Claude Code  {_mark(hosts['claude_code']['configured'])}",
-        f"  Pi           {_mark(hosts['pi']['configured'])}",
+        f"  Codex        {_host_mark(hosts['codex'])}",
+        f"  Claude Code  {_host_mark(hosts['claude_code'])}",
+        f"  Pi           {_host_mark(hosts['pi'])}",
         f"  Skill        {_mark(panel['skill']['installed'])}  tessent-dft-assistant",
         f"  MCP          {_mark(panel['mcp']['configured'])}  dft",
         "",

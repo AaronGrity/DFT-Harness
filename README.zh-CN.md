@@ -131,7 +131,7 @@ printf '%s\n' "$host_dir"
 
 ## 构建与验证
 
-运行 `./dft doctor` 查看安装状态，运行 `make test-smoke` 做离线检查。纯源码检出时 `pair_compatible: false` 属于预期，可以直接规划流程和分析日志。构建配套 Rust 监督器后可再检查配对状态。
+运行 `./dft doctor` 查看安装状态，运行 `make test-smoke` 做常规离线检查，运行 `make test-closed-loop` 验证从规划到 Debug Case 的闭环链路。闭环测试使用合成文件，不会启动 EDA。纯源码检出时 `pair_compatible: false` 属于预期，可以直接规划流程和分析日志。构建配套 Rust 监督器后可再检查配对状态。
 
 [构建与升级](docs/development.md) · [按改动找代码](ARCHITECTURE.md#按改动找代码) · [术语](GLOSSARY.md) · [验证边界](harness/VALIDATION.md)
 

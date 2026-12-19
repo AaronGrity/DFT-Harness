@@ -98,3 +98,28 @@ class DebugCase(unittest.TestCase):
             case["session"]["decision"] = "BLOCKED"
             with self.assertRaisesRegex(ValueError, "session digest"):
                 debug_case.validate(case)
+
+    def test_full_lifecycle_reports_complete_after_all_hash_links(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            log = root / "run.log"
+            log.write_text("synthetic DFT run\n", encoding="utf-8")
+            case_path = root / "case.json"
+            stamp = debug_case.write(debug_case.create(session(digest(log)), "pilot", log), case_path)
+            current = case_path
+            for kind in debug_case.KINDS:
+                linked = root / (kind + ".json")
+                payload = {"schema": 1, "origin": "synthetic-pilot", "kind": kind}
+                if kind == "plan":
+                    payload["debug_case_sha256"] = stamp
+                linked.write_bytes(compact(payload) + b"\n")
+                successor = root / (kind + "-case.json")
+                result = debug_case.link(current, kind, linked, successor)
+                current = successor
+                stamp = result["sha256"]
+            final, manifest = debug_case.load(current)
+            debug_case.verify_links(final)
+            summary = debug_case.summary(final, manifest)
+            self.assertTrue(summary["complete"])
+            self.assertEqual(summary["missing"], [])
+            self.assertEqual(summary["links"], list(debug_case.KINDS))

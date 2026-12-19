@@ -131,7 +131,7 @@ For a real design, supply a project profile and an approved disclosure policy. T
 
 ## Build and verify
 
-Run `./dft doctor` to inspect the installation and `make test-smoke` for offline tests. A source checkout reports `pair_compatible: false` until you build a matching Rust supervisor. Planning and log inspection work directly from source.
+Run `./dft doctor` to inspect the installation, `make test-smoke` for broad offline checks, and `make test-closed-loop` to exercise the planning-to-Debug-Case lifecycle. The closed-loop test uses synthetic files and does not invoke EDA. A source checkout reports `pair_compatible: false` until you build a matching Rust supervisor. Planning and log inspection work directly from source.
 
 [Build and upgrade](docs/development.md) · [Code map](ARCHITECTURE.md) · [Terminology](GLOSSARY.md) · [Validation scope](harness/VALIDATION.md)
 

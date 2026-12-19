@@ -4,7 +4,7 @@ OUT ?= build/dft.pyz
 CONSOLE ?= console
 CARGO_TARGET_DIR ?= supervisor/target
 
-.PHONY: check test-architecture test-smoke test test-site test-rust build-cli build-console
+.PHONY: check test-architecture test-smoke test test-closed-loop test-site test-rust build-cli build-console
 
 check:
 	"$(PYTHON)" -IB harness/tools/architecture.py
@@ -16,6 +16,10 @@ test-architecture: check
 test-smoke: test-architecture
 	cd harness && "$(PYTHON)" -EsB -m unittest -v tests.flow.test_flow_spec \
 		tests.debug.test_debug tests.console.test_light_facts tests.console.test_light_prompt
+
+# Exercise the offline planning-to-Debug-Case lifecycle. This does not invoke EDA.
+test-closed-loop: check
+	cd harness && "$(PYTHON)" -EsB -m unittest -v tests.debug.test_debug_case tests.advice.test_debug_case_advice
 
 # Protect ordinary regression runs from inherited site settings.
 test:

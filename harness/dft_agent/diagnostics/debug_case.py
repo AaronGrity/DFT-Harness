@@ -175,6 +175,7 @@ def require_link(case, kind, path=None):
 def summary(case, manifest_sha256=None):
     validate(case)
     kinds = [item["kind"] for item in case["links"]]
+    missing = [kind for kind in KINDS if kind not in kinds]
     return dict(
         schema=1,
         case_id=case["case_id"],
@@ -182,6 +183,7 @@ def summary(case, manifest_sha256=None):
         decision=case["session"].get("decision"),
         categories=case["session"].get("evidence", {}).get("categories", []),
         links=kinds,
-        complete=all(kind in kinds for kind in KINDS),
+        missing=missing,
+        complete=not missing,
         manifest_sha256=manifest_sha256,
     )

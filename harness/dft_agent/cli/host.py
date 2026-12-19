@@ -98,7 +98,6 @@ def inspect(root=None):
         "pi": _json_server(root, ".pi/mcp.json"),
     }
     skill = _skill(root)
-    configured = [name for name, value in servers.items() if value is not None]
     active = [name for name, value in servers.items()
               if value is not None and value.get("enabled", True) is not False]
     active_servers = {name: servers[name] for name in active}

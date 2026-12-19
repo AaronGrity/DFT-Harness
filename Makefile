@@ -19,7 +19,7 @@ test-smoke: test-architecture
 
 # Exercise the offline planning-to-Debug-Case lifecycle. This does not invoke EDA.
 test-closed-loop: check
-	cd harness && "$(PYTHON)" -EsB -m unittest -v tests.debug.test_debug_case tests.advice.test_debug_case_advice
+	cd harness && "$(PYTHON)" -EsB -m unittest -v tests.debug.test_debug_case tests.debug.test_debug_session tests.advice.test_debug_case_advice
 
 # Protect ordinary regression runs from inherited site settings.
 test:

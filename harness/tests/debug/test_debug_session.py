@@ -75,6 +75,29 @@ class DebugSession(unittest.TestCase):
         self.assertEqual(session["evidence"]["categories"], ["C27"])
         self.assertIn("limitations", session)
 
+    def test_successful_drc_with_same_run_exit_is_reviewable(self):
+        with tempfile.TemporaryDirectory() as root:
+            root = Path(root)
+            log = root / "rtl.drc.log"
+            log.write_text(
+                "// Tessent Shell 2025.4\n"
+                "// command: set_current_design chip\n"
+                "// command: check_design_rules\n"
+                "// command: exit\n",
+                encoding="utf-8",
+            )
+            log.with_suffix(".exit").write_text("0\n", encoding="ascii")
+            result = subprocess.run(
+                [sys.executable, "-EsB", ROOT / "agent.py", "debug", str(log), "--session"],
+                capture_output=True, text=True, check=True,
+            )
+            session = json.loads(result.stdout)["debug_session"]
+            self.assertEqual(session["decision"], "REVIEW")
+            self.assertEqual(session["evidence"]["exit"], 0)
+            self.assertTrue(session["evidence"]["normal_exit"])
+            self.assertTrue(session["evidence"]["checked_drc"])
+            self.assertIn("工具退出码为 0", session["next_actions"][0])
+
     def test_case_out_writes_traceable_manifest(self):
         with tempfile.TemporaryDirectory() as root:
             case = Path(root) / "case.json"

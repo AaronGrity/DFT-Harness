@@ -161,6 +161,8 @@ DFT Harness is an independent project. Your site supplies commercial EDA tools a
 
 The session report contains bounded log evidence, investigation status, limitations, and next actions. Without a waveform it does not infer the historical onset of X.
 
+Keep the same-run `.exit` file beside the log. When `exit=0` and the log contains `check_design_rules` followed by a normal `exit`, the session is `REVIEW` and shows that it is ready for human review. This still is not stage signoff. Check the DRC report, TSDB deliverables and project acceptance conditions before advancing.
+
 To request an AI review, first create a local preview. This step does not contact the model:
 
 ```sh

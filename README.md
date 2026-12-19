@@ -1,10 +1,10 @@
 # DFT Harness
 
-[简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Draft a flow](#draft-a-dft-flow) · [CLI & GUI](harness/CONSOLE.md) · [MCP & Skills](#connect-an-agent) · [Offline knowledge](#offline-dft-knowledge) · [Architecture](ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
+[简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [MCP-first integration](#mcp-first-integration) · [Draft a flow](#draft-a-dft-flow) · [CLI & GUI](harness/CONSOLE.md) · [Offline knowledge](#offline-dft-knowledge) · [Architecture](ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
 
 **An AI agent harness for chip design-for-test (DFT) with Siemens Tessent.** Trace DRC violations to log lines, check ATPG coverage by fault model, and draft flows over SSH.
 
-**Recommended integration is through an existing agent host.** Codex, Pi and Claude Code provide the model and conversation. DFT Harness supplies the DFT Skill, read-only MCP tools and evidence boundary. The built-in API is an explicit secondary path for approved model requests. The [host guide](harness/HOSTS.md) also covers an on-premises Qwen endpoint.
+**Recommended first step is MCP-first integration.** Connect DFT Harness to the agent host you already use, such as Codex, Claude Code or Pi. The host provides the model and conversation. DFT Harness provides the Tessent DFT Skill, read-only MCP tools, offline knowledge cards and evidence boundary. Use the standalone CLI and GUI for local inspection and approval. The built-in API is a secondary path for explicitly authorized model requests. See the [host guide](harness/HOSTS.md) for an on-premises Qwen endpoint and client-specific checks.
 
 All bundled examples, logs and waveforms are synthetic. They come from fixtures and small testbenches written for this repository. [Reproduce the examples](docs/development.md#示例来源与复验).
 
@@ -33,6 +33,30 @@ The interactive prompt summarizes local availability. Run `dft doctor --text` fo
 Checks never contact models, start EDA tools or check out licenses. The AI check inspects the built-in client's `DFT_API_URL` and `DFT_API_MODEL`. Set `DFT_API_KEY` if authentication is required. Host agents configure their own models. Jobs use site-approved executables that may differ from PATH.
 
 You can also run `./dft` directly from source. For a precompiled supervisor, use the Linux archive on the [releases page](https://github.com/AaronGrity/DFT-Harness/releases) when available. For raw waveforms, see [optional readers and offline installs](docs/development.md#安装与离线部署). The wheel supports `python -m pip install .` in a virtual environment.
+
+## MCP-first integration
+
+Start by adding DFT Harness as an MCP server to an existing agent client. A real project connection can expose the DFT Skill, `dft_lookup`, project-scoped read-only tools and the offline knowledge pack when those fields are approved. The host keeps control of the conversation, model, permissions and approval flow. You do not need to configure `DFT_API_URL` for this path. The synthetic smoke test below intentionally exposes only its fixed example tools.
+
+From the DFT Harness checkout, create a new connection directory. The `--out` directory must not already exist. This first command uses the fixed synthetic case to verify client connectivity.
+
+```sh
+harness_root="$PWD"
+host_dir="$(mktemp -d)/dft-agent"
+"$harness_root/dft" connect --example --out "$host_dir"
+cd "$host_dir"
+"$harness_root/dft" host
+```
+
+Open this directory with the client you use and confirm the generated MCP entry before asking a DFT question.
+
+| Client | Start in the generated directory | Confirm the MCP connection |
+| --- | --- | --- |
+| Codex | `codex` | `codex mcp list` or `/mcp` |
+| Claude Code | `claude` | `claude mcp list` or `/mcp` |
+| Pi | `pi` | `pi mcp list` |
+
+The generated directory contains `.codex/config.toml`, `.mcp.json`, `.pi/mcp.json` and the DFT Skill files. Review the paths and disclosure policy before enabling the connection. For a real project, replace `--example` with `-p <project-profile> --root <design-root> --disclosure <approved-policy>` and choose a new `--out` directory. See [Connect an agent](#connect-an-agent) and the [host guide](harness/HOSTS.md) for the full project command, trust prompts and on-premises model setup.
 
 ## Quick start
 

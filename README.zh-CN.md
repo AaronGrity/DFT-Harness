@@ -1,10 +1,10 @@
 # DFT Harness
 
-[English](README.md) · [快速上手](#快速上手) · [搭建流程](#从需求搭建-dft-流程) · [CLI 与 GUI](harness/CONSOLE.md) · [MCP 与 Skills](#接入已有-agent) · [离线知识](#离线-dft-知识) · [架构](ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md#参与改进)
+[English](README.md) · [快速上手](#快速上手) · [首选 MCP 接入](#首选-mcp-接入) · [搭建流程](#从需求搭建-dft-流程) · [CLI 与 GUI](harness/CONSOLE.md) · [离线知识](#离线-dft-知识) · [架构](ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md#参与改进)
 
 **面向芯片可测性设计（DFT）的 AI Agent Harness，支持 Siemens Tessent。** 通过 SSH 搭建测试流程，从 DRC 告警定位到日志原文，按故障模型核对 ATPG 覆盖率。
 
-**推荐通过已有的 Agent 宿主接入。** Codex、Pi 和 Claude Code 提供模型与对话能力，DFT Harness 提供 DFT Skill、只读 MCP 工具和证据边界。内置 API 作为需要显式授权时的备用模型通道。也可[接入内网 Qwen](harness/HOSTS.md)。
+**首选路径是 MCP 接入已有的 Agent 客户端。** 推荐把 DFT Harness 接入 Codex、Claude Code、Pi 等你已经在使用的客户端。宿主提供模型和对话能力，DFT Harness 提供 Tessent DFT Skill、只读 MCP 工具、离线知识卡片和证据边界。CLI 与 GUI 用于本地检查和人工审批。内置 API 作为需要显式授权时的备用模型通道。也可在[宿主指南](harness/HOSTS.md)中查看内网 Qwen 和客户端检查方法。
 
 随附的示例工程、日志和波形均由本项目自行构造。用自己的设计时，请通过 `-p` 指定工程描述。[查看示例来源与复验步骤](docs/development.md#示例来源与复验)。
 
@@ -33,6 +33,30 @@ dft doctor
 检查只读取本机配置，不会发起模型请求、启动 EDA 工具或占用许可证。AI 检查针对内置 API 的 `DFT_API_URL` 和 `DFT_API_MODEL`，鉴权服务还需 `DFT_API_KEY`。宿主 Agent 的模型独立配置。作业使用站点批准的工具路径，可能与 PATH 不同。
 
 也可直接运行 `./dft`，或在虚拟环境里用 `python -m pip install .` 安装。需要预编译监督器时，请查看 [Releases](https://github.com/AaronGrity/DFT-Harness/releases) 中的 Linux 压缩包。真实波形分析和离线依赖见[安装与离线部署](docs/development.md#安装与离线部署)。
+
+## 首选 MCP 接入
+
+建议先把 DFT Harness 作为 MCP 服务接入已有的 Agent 客户端。真实工程接入在字段获批后可以向模型提供 DFT Skill、`dft_lookup`、项目范围内的只读工具和离线知识包，同时由宿主控制对话、模型、权限和审批流程。这条路径不需要配置 `DFT_API_URL`。下面的合成连通性测试只开放固定的示例工具。
+
+在 DFT Harness 源码根目录执行以下命令，生成一个新的接入目录。`--out` 指向的目录不能预先存在。下面先用固定的合成案例验证客户端连通性。
+
+```sh
+harness_root="$PWD"
+host_dir="$(mktemp -d)/dft-agent"
+"$harness_root/dft" connect --example --out "$host_dir"
+cd "$host_dir"
+"$harness_root/dft" host
+```
+
+用你正在使用的客户端打开这个目录，确认生成的 MCP 配置后再提出 DFT 问题。
+
+| 客户端 | 在生成目录中启动 | 确认 MCP 连接 |
+| --- | --- | --- |
+| Codex | `codex` | `codex mcp list` 或 `/mcp` |
+| Claude Code | `claude` | `claude mcp list` 或 `/mcp` |
+| Pi | `pi` | `pi mcp list` |
+
+生成目录包含 `.codex/config.toml`、`.mcp.json`、`.pi/mcp.json` 和 DFT Skill 文件。启用前请检查其中的路径和披露策略。接入真实工程时，请把 `--example` 换成 `-p <工程 profile> --root <设计根目录> --disclosure <已批准的披露策略>`，并选择新的 `--out` 目录。详细的工程命令、信任提示和内网模型设置见[接入已有 Agent](#接入已有-agent)与[宿主指南](harness/HOSTS.md)。
 
 ## 快速上手
 

@@ -425,7 +425,7 @@ class Interfaces(Case):
         self.assertNotIn("proprietary_instance", output.getvalue())
         results = [json.loads(line) for line in output.getvalue().splitlines()]
         self.assertEqual(len(results), 7)
-        self.assertEqual(len(results[1]["result"]["tools"]), 5)
+        self.assertEqual(len(results[1]["result"]["tools"]), 6)
         self.assertIn("ctrl.mbist", results[2]["result"]["content"][0]["text"])
         for reply in results[3:5]:
             self.assertEqual(reply["error"]["code"], -32602)

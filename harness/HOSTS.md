@@ -9,6 +9,15 @@ python3.9 -IB dft.pyz connect --example --out dft-lab
 cd dft-lab
 ```
 
+接入目录会生成 `DFT-HARNESS.md`、`AGENTS.md` 和 `CLAUDE.md`。前者是可直接打开的能力面板，后两者让对应宿主在新会话里知道 Skill、MCP 工具和安全边界。也可以随时运行：
+
+```sh
+dft host
+dft host --json
+```
+
+`dft host` 只读取当前目录的本地配置，不连接模型、不启动 EDA，也不读取工程日志。
+
 合成案例不读取现场资料。建议问「TAM 的 FIR_2 为什么无法重定向？请给出证据、第一项检查和反证。」应当拿到 E1，路径 p2 期望选择 2，观察到 1。先核对选择寄存器更新和返回标记。不能据此断言核内图样损坏。
 
 ### Codex

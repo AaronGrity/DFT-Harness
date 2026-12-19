@@ -28,6 +28,7 @@ dft_agent/cli/console.py
 dft_agent/cli/environment.py
 dft_agent/cli/export.py
 dft_agent/cli/flow.py
+dft_agent/cli/host.py
 dft_agent/cli/main.py
 dft_agent/cli/owner.py
 dft_agent/cli/project.py

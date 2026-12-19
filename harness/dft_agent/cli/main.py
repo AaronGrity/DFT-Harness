@@ -60,6 +60,10 @@ def run(args):
         from dft_agent.cli import connect
 
         return connect.run(args)
+    if action == "host":
+        from dft_agent.cli import host
+
+        return host.command(args)
     if action == "mcp-example":
         from dft_agent.mcp.hosts import serve_example
 
@@ -303,6 +307,7 @@ def main():
             "recommend",
             "workbench",
             "connect",
+            "host",
             "mcp-example",
             "init",
             "architect",

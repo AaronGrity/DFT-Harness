@@ -11,6 +11,7 @@ from pathlib import Path
 
 from dft_agent.advice import disclosure as policy
 from dft_agent.cli.arguments import parser
+from dft_agent.cli import host as host_panel
 from dft_agent.core import resources
 from dft_agent.core.errors import require
 from dft_agent.mcp.hosts import EXAMPLE_TOOLS, FILES, context_files
@@ -76,7 +77,10 @@ def _server(args):
     check = parser().parse_args(argv)
     require(check.action == "mcp" and check.strict_tools, "expected strict MCP startup")
     names = dispatch(check, inspect_tools=True)
-    require(names, "no approved DFT tool has the required inputs")
+    require(
+        any(name != "dft_capabilities" for name in names),
+        "no approved DFT tool has the required inputs",
+    )
     return argv, sorted(names)
 
 
@@ -158,6 +162,10 @@ def _files(argv, names):
         + "。\n\n"
         + (resources.ASSETS / "HOSTS.md").read_text(encoding="utf-8")
     )
+    source = "合成 TAM 示例" if argv == ["mcp-example"] else "现场项目绑定"
+    output["DFT-HARNESS.md"] = host_panel.panel_document(source, names)
+    output["AGENTS.md"] = host_panel.instruction_document("Codex", names)
+    output["CLAUDE.md"] = host_panel.instruction_document("Claude Code", names)
     return output
 
 
@@ -179,6 +187,8 @@ def run(args):
         "source": "example" if args.example else "project",
         "tools": names,
         "files": sorted(files),
+        "panel": "DFT-HARNESS.md",
+        "next": "运行 dft host 查看接入面板，或打开 DFT-HARNESS.md",
         "execution_authorized": False,
         "signoff_granted": False,
     }

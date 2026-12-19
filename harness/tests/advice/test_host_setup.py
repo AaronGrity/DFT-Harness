@@ -120,7 +120,7 @@ class HostSetup(unittest.TestCase):
         names,replies=messages(config(self.out),self.base,
             ("dft_plan",{}),("dft_stage",{"stage":"rtl.logic"}),
             ("dft_recommend",{"query":"搭建 DFT Flow"}))
-        self.assertEqual(set(names),{"dft_plan","dft_stage","dft_recommend"})
+        self.assertEqual(set(names),{"dft_capabilities","dft_plan","dft_stage","dft_recommend"})
         plan=read_value(replies[0])
         self.assertIs(plan["draft_only"],True)
         self.assertEqual(plan["stages"][0]["flow"],{"status":"blocked"})
@@ -204,6 +204,11 @@ class HostSetup(unittest.TestCase):
         self.assertEqual(self.out.stat().st_mode & 0o777, 0o700)
         self.assertIn("dft_recommend", (self.out / SKILL / "SKILL.md").read_text())
         self.assertTrue((self.out / SKILL / "references/stack.md").is_file())
+        for name in ("DFT-HARNESS.md", "AGENTS.md", "CLAUDE.md"):
+            self.assertTrue((self.out / name).is_file())
+        panel = (self.out / "DFT-HARNESS.md").read_text()
+        self.assertIn("dft_capabilities", panel)
+        self.assertIn("MCP is read-only", panel)
         self.assertEqual(
             (self.out / SKILL / "LICENSE").read_bytes(), (resources.HOME.parent / "LICENSE").read_bytes()
         )
@@ -236,7 +241,7 @@ class HostSetup(unittest.TestCase):
             ("dft_plan", {"path": "override"}),
         )
         self.assertEqual(sorted(names), sorted(resp["tools"]))
-        self.assertEqual(sorted(names), ["dft_plan", "dft_recommend", "dft_stage"])
+        self.assertEqual(sorted(names), ["dft_capabilities", "dft_plan", "dft_recommend", "dft_stage"])
         advice = read_value(res[0])
         self.assertEqual(advice["primary"], "access")
         self.assertEqual(advice["origin"], "synthetic")
@@ -245,14 +250,31 @@ class HostSetup(unittest.TestCase):
         self.assertTrue(read_value(res[1])["stages"])
         self.assertNotIn(str(self.base), str(res))
         self.assertTrue(all("error" in r for r in res[2:]))
+        names, res = messages(pi, self.base, ("dft_capabilities", {}))
+        self.assertIn("dft_capabilities", names)
+        catalog = read_value(res[0])
+        self.assertEqual(catalog["product"], "DFT Harness")
+        self.assertTrue(catalog["safety"]["read_only"])
+        self.assertFalse(catalog["safety"]["execution_authorized"])
         self.setup_client("--example", rc=1)
         self.assertEqual(pi, config(self.out))
+
+    def test_host_panel_reports_generated_connection(self):
+        self.setup_client("--example")
+        panel = call(self.cmd, self.base, "host", "--path", self.out, "--json")
+        self.assertTrue(panel["connected"])
+        self.assertTrue(panel["hosts"]["codex"]["configured"])
+        self.assertTrue(panel["hosts"]["claude_code"]["configured"])
+        self.assertTrue(panel["hosts"]["pi"]["configured"])
+        self.assertTrue(panel["skill"]["installed"])
+        self.assertTrue(panel["mcp"]["configured"])
+        self.assertTrue(panel["safety"]["read_only"])
 
     def test_site_context_intersection_and_revocation(self):
         args = ["-p", PROFILE, "--disclosure", self.rules]
         r = self.setup_client(*args)
         self.assertEqual(r["source"], "project")
-        self.assertEqual(sorted(r["tools"]), ["dft_plan", "dft_recommend"])
+        self.assertEqual(sorted(r["tools"]), ["dft_capabilities", "dft_plan", "dft_recommend"])
         server = config(self.out)
         self.assertTrue(Path(server["command"]).is_absolute())
         self.assertIn("--strict-tools", server["args"])
@@ -396,7 +418,7 @@ class HostSetup(unittest.TestCase):
         server = config(self.out)
         self.assertEqual(server["args"][:3], ["-I", "-B", str(pyz)])
         names, rs = messages(server, self.out, ("dft_recommend", {"query": "C27"}))
-        self.assertEqual(names, ["dft_recommend"])
+        self.assertEqual(names, ["dft_capabilities", "dft_recommend"])
         self.assertEqual(read_value(rs[0]), {"primary": "c27"})
 
     def test_bound_debug_excludes_lines_and_raw_diagnostics(self):
@@ -410,7 +432,7 @@ class HostSetup(unittest.TestCase):
             )
         )
         r = self.setup_client("-p", PROFILE, "--disclosure", self.rules, "--log", log)
-        self.assertEqual(r["tools"], ["dft_debug"])
+        self.assertEqual(r["tools"], ["dft_capabilities", "dft_debug"])
         _, rs = messages(config(self.out), self.out, ("dft_debug", {}))
         value = read_value(rs[0])
         self.assertEqual(set(value), {"log_status"})
@@ -440,7 +462,7 @@ class HostSetup(unittest.TestCase):
         out = io.StringIO()
         serve(base, data, rules=rules, strict=True, stdin=requests(), stdout=out)
         rows = [json.loads(line)["result"] for line in out.getvalue().splitlines()]
-        self.assertEqual(len(rows[1]["tools"]), 2)
+        self.assertEqual(len(rows[1]["tools"]), 3)
         self.assertFalse(rows[2]["isError"])
         self.assertEqual(rows[3]["tools"], [])
         self.assertTrue(rows[4]["isError"])

@@ -26,6 +26,7 @@ def serve(base, data, docs=None, log=None, stdin=None, stdout=None, rules=None,
           run_dir=None, profile=None, snapshot=None, x_view=None, pattern_view=None, delivery=None,
           strict=False, inspect_tools=False):
     tools = [
+        tool("dft_capabilities", "Show the DFT Harness capability catalog and safety boundary."),
         tool("dft_lookup", "Search local Tessent notes. Return citations and excerpts.", "query"),
         tool("dft_plan", "List DFT stage IDs, tools and prerequisites in this project."),
         tool("dft_stage", "Inspect one stage and its dependency order without running it.", "stage"),
@@ -53,8 +54,8 @@ def serve(base, data, docs=None, log=None, stdin=None, stdout=None, rules=None,
         tools.append(tool("dft_trace_x", "Inspect the bound first X episode. Candidates are observations, never proof of a root cause."))
     if strict:
         allowed = policy.permitted_tools(rules)
-        tools = [t for t in tools if t["name"] in allowed]
-        if not tools:
+        tools = [t for t in tools if t["name"] == "dft_capabilities" or t["name"] in allowed]
+        if not any(t["name"] != "dft_capabilities" for t in tools):
             raise PermissionError("no authorized tools")
     if inspect_tools:
         return [t["name"] for t in tools]
@@ -96,7 +97,17 @@ def serve(base, data, docs=None, log=None, stdin=None, stdout=None, rules=None,
                 reply["error"] = dict(code=-32002, message="not initialized")
             elif method == "tools/list":
                 current = policy.permitted_tools(rules) if strict else None
-                reply["result"] = dict(tools=[t for t in tools if current is None or t["name"] in current])
+                visible = (
+                    [t for t in tools if current is None or t["name"] in current]
+                    if current is None
+                    else ([
+                        t for t in tools
+                        if t["name"] == "dft_capabilities" or t["name"] in current
+                    ] if any(name != "dft_capabilities" for name in current) else [])
+                )
+                reply["result"] = dict(
+                    tools=visible
+                )
             elif method == "tools/call":
                 name, args = params.get("name"), params.get("arguments", {})
                 spec = next((t for t in tools if t["name"] == name), None)

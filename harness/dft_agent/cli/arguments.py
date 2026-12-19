@@ -34,6 +34,9 @@ def register_hosts(sub):
     parser.add_argument("--library", type=Path, action="append", default=[])
     parser.add_argument("--backend", choices=("wave-mcp", "wellen", "both"))
     sub.add_parser("mcp-example", help="Serve only the built-in synthetic TAM case over stdio")
+    host = sub.add_parser("host", help="显示 Codex、Claude Code 和 Pi 的 DFT Harness 接入面板")
+    host.add_argument("--path", type=Path, default=Path.cwd(), help="宿主接入目录，默认当前目录")
+    host.add_argument("--json", action="store_true", help="输出机器可读的连接状态")
 
 
 class SafeParser(argparse.ArgumentParser):

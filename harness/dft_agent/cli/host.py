@@ -49,7 +49,7 @@ def _codex_server(root):
         return None
     try:
         text = path.read_text(encoding="utf-8")
-    except OSError:
+    except (OSError, UnicodeError):
         return None
     match = re.search(r"(?ms)^\[mcp_servers\.dft\]\s*(.*?)(?=^\[|\Z)", text)
     if not match:

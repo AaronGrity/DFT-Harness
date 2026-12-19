@@ -292,6 +292,10 @@ class HostSetup(unittest.TestCase):
         panel = call(self.cmd, self.base, "host", "--path", self.out, "--json")
         self.assertFalse(panel["hosts"]["codex"]["configured"])
 
+        codex.write_bytes(b"\xff\xfe")
+        panel = call(self.cmd, self.base, "host", "--path", self.out, "--json")
+        self.assertFalse(panel["hosts"]["codex"]["configured"])
+
     def test_site_context_intersection_and_revocation(self):
         args = ["-p", PROFILE, "--disclosure", self.rules]
         r = self.setup_client(*args)

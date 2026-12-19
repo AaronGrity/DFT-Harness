@@ -28,6 +28,19 @@ class Maintenance(unittest.TestCase):
         self.assertIn("docs/designs/2026-12-19-offline-dft-knowledge-pack-design.md", readme)
         self.assertIn("docs/plans/2026-12-19-offline-dft-knowledge-pack.md", readme)
 
+    def test_mcp_first_workflow_is_documented(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        chinese = (ROOT / "README.zh-CN.md").read_text(encoding="utf-8")
+        for name, text in (("README.md", readme), ("README.zh-CN.md", chinese)):
+            with self.subTest(document=name):
+                self.assertIn("dft connect --example", text)
+                self.assertIn(".mcp.json", text)
+                self.assertIn("claude", text.lower())
+                self.assertIn("codex", text.lower())
+                self.assertIn("pi", text.lower())
+        self.assertIn("MCP-first integration", readme)
+        self.assertIn("首选 MCP 接入", chinese)
+
     def test_navigation_links_and_roles(self):
         docs = [*ROOT.glob("*.md"), *HARNESS.glob("*.md"), *(ROOT / "docs").rglob("*.md")]
         for doc in docs:

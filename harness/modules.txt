@@ -5,6 +5,7 @@ dft_agent/advice/benchmark.py
 dft_agent/advice/changes.py
 dft_agent/advice/disclosure.py
 dft_agent/advice/experience.py
+dft_agent/advice/knowledge.py
 dft_agent/advice/reference.py
 dft_agent/audit/__init__.py
 dft_agent/audit/benches.py
@@ -29,6 +30,7 @@ dft_agent/cli/environment.py
 dft_agent/cli/export.py
 dft_agent/cli/flow.py
 dft_agent/cli/host.py
+dft_agent/cli/knowledge.py
 dft_agent/cli/main.py
 dft_agent/cli/owner.py
 dft_agent/cli/project.py

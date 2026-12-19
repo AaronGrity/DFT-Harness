@@ -98,7 +98,8 @@ def facts(name, args, bound):
 
         return answer(name, args["finding_id"], log, snapshot and snapshot["investigation"])
     if name == "dft_lookup":
-        return dict(hits=lookup(args["query"], bound.get("docs")))
+        hits = lookup(args["query"], bound.get("docs"))
+        return dict(hits=hits, knowledge_gap=not bool(hits))
     base, data = bound["base"], bound["data"]
     if name == "dft_review" and bound.get("run_dir"):
         from dft_agent.flow.planning import project_view

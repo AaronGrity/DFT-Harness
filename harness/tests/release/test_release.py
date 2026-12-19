@@ -17,6 +17,31 @@ from tests.runs import test_history
 from tests.runs.test_supervision import BINARY, LocalPilot, sha
 
 ENGINE = BINARY.parents[1] / "release/dft-supervisor"
+KNOWLEDGE_REFERENCES = [
+    "references/index.md", "references/tessent/commands.md", "references/tessent/versions.md",
+    "references/tessent/shell-basics.md", "references/tessent/common-errors.md",
+    "references/methodology/scan.md", "references/methodology/atpg.md", "references/methodology/occ.md",
+    "references/methodology/edt.md", "references/methodology/mbist.md", "references/methodology/ijtag.md",
+    "references/methodology/ssn.md", "references/methodology/multi-die.md",
+    "references/debug/drc.md", "references/debug/waveform-x.md", "references/debug/first-miscompare.md",
+    "references/debug/coverage.md", "references/debug/chain-debug.md", "references/debug/debug-playbooks.md",
+    "references/handoff/block-delivery.md", "references/handoff/eco-recheck.md",
+    "references/handoff/signoff-checklist.md",
+]
+
+
+class KnowledgePackRelease(unittest.TestCase):
+    def test_cli_package_contains_every_knowledge_reference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "dft.pyz"
+            proc = subprocess.run(
+                [sys.executable, "-IB", resources.HOME / "build.py", "--cli-only", "--out", out],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            with zipfile.ZipFile(out) as app:
+                for relative in KNOWLEDGE_REFERENCES:
+                    self.assertIn("skills/tessent-dft-assistant/" + relative, app.namelist())
 
 
 def package(out, rc=0):

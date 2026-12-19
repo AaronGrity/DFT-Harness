@@ -5,6 +5,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+from dft_agent.advice.knowledge import pack_status
+from dft_agent.core.resources import ASSETS
 from dft_agent.mcp.tools import CAPABILITIES
 
 
@@ -92,6 +94,7 @@ def _skill(root):
 def inspect(root=None):
     """Read only generated host metadata from one directory."""
     root = Path(root or Path.cwd()).resolve()
+    knowledge = pack_status(ASSETS / "skills" / "tessent-dft-assistant" / "references")
     servers = {
         "codex": _codex_server(root),
         "claude_code": _json_server(root, ".mcp.json"),
@@ -112,6 +115,7 @@ def inspect(root=None):
                           tools=(value or {}).get("tools", []))
                for name, value in servers.items()},
         skill=skill,
+        knowledge=knowledge,
         mcp=dict(configured=bool(active), server="dft", tools=list(_tool_names(active_servers))),
         capabilities=[dict(item) for item in CAPABILITIES],
         safety=dict(read_only=True, execution_authorized=False, signoff_granted=False),
@@ -157,6 +161,7 @@ def render(panel):
         f"  Pi           {_host_mark(hosts['pi'])}",
         f"  Skill        {_mark(panel['skill']['installed'])}  tessent-dft-assistant",
         f"  MCP          {_mark(panel['mcp']['configured'])}  dft",
+        f"  知识包       {'已验证' if panel['knowledge']['ok'] else '异常'}  revision={panel['knowledge'].get('pack_revision') or '-'}  reviewed={panel['knowledge'].get('reviewed_count', 0)}",
         "",
         "可用能力",
     ]

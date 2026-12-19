@@ -8,6 +8,16 @@
 
 普通问答只使用本地规则，不联网、不提交 EDA 作业。在原工具会话内查看电路或波形时，按 [EDA 定位](EDA.md) 登记，输入 `关联现场 登记号`。复核单的 `actual_observation` 和 `remaining_risk` 留给现场补充。
 
+### 检查和检索离线知识
+
+```sh
+dft knowledge check
+dft knowledge list
+dft knowledge search "first miscompare"
+```
+
+知识卡片是经过审阅的通用方法和手册定位。遇到版本敏感命令、DRC/C4、波形 X、首个错配、ATPG/coverage、MBIST、IJTAG/SSN、多裸片、ECO 复验或交付签核问题时，接入的模型应先调用 `dft_lookup`。回答中要区分知识卡片、当前项目证据和模型推断。没有检索就不能声称看过本地知识。`knowledge_gap` 表示没有合适的本地卡片，不能用猜测补齐。
+
 **核对已有索引时**，运行 `./dft -p review/dft.project.json --index run.json`。输入 `阶段`，复制本工程的阶段名。若清单包含 `sim.transition`，输入 `sim.transition 失败原因` 检查仿真。查 ATPG 时输入 `atpg.transition 覆盖率`，再输入 `relevant` 和 `看依据`。只有通过本地一致性检查的对应作业才提供分母和读数。遇到材料变化先 `刷新`，遇到现场失效先重新登记。详见 [连续追问](CONSOLE.md)。
 
 ## 从自己的 DFT 目标搭建流程

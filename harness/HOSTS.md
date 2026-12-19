@@ -18,6 +18,18 @@ dft host --json
 
 `dft host` 只读取当前目录的本地配置，不连接模型、不启动 EDA，也不读取工程日志。
 
+### 查看离线知识包
+
+知识卡片随 Harness 一起安装，宿主可以在不连接模型或 EDA 的情况下检查和检索它们。
+
+```sh
+dft knowledge check
+dft knowledge list
+dft knowledge search "DRC C4"
+```
+
+默认搜索只使用 `reviewed` 卡片。`dft_lookup` 的模型触发条件包括版本敏感命令、Tessent Shell 语义、DRC/C4、波形 X、首个错配、ATPG/coverage、MBIST、IJTAG/SSN、多裸片、ECO 复验和 handoff/signoff。知识卡片、项目 evidence 和 model inference 必须分开表述。没有调用 `dft_lookup` 时，模型不能声称查看过随包知识或本地卡片。没有命中时应保留 `knowledge_gap`，继续请求缺失资料。
+
 合成案例不读取现场资料。建议问「TAM 的 FIR_2 为什么无法重定向？请给出证据、第一项检查和反证。」应当拿到 E1，路径 p2 期望选择 2，观察到 1。先核对选择寄存器更新和返回标记。不能据此断言核内图样损坏。
 
 ### Codex

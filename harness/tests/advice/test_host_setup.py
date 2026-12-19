@@ -268,6 +268,9 @@ class HostSetup(unittest.TestCase):
         self.assertTrue(panel["hosts"]["pi"]["configured"])
         self.assertTrue(panel["skill"]["installed"])
         self.assertTrue(panel["mcp"]["configured"])
+        self.assertTrue(panel["knowledge"]["ok"])
+        self.assertGreaterEqual(panel["knowledge"]["reviewed_count"], 21)
+        self.assertNotIn("body", panel["knowledge"])
         self.assertTrue(panel["safety"]["read_only"])
         self.assertFalse(panel["runtime_verified"])
 

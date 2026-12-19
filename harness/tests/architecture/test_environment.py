@@ -19,11 +19,19 @@ class Environment(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(result.stdout)
         self.assertFalse(report["executables"]["tessent"])
+        self.assertTrue(report["capabilities"]["knowledge"]["ok"])
+        self.assertGreaterEqual(report["knowledge"]["reviewed_count"], 21)
         self.assertFalse(report["live_checks"])
         result = self.doctor("--text", "--require", "tessent", "--require", "ai")
         self.assertEqual(result.returncode, 2)
         for message in ("DFT_API_MODEL", "command -v tessent", "ATPG", "离线"):
             self.assertIn(message, result.stdout)
+
+    def test_knowledge_can_be_required_without_starting_tools(self):
+        result = self.doctor("--require", "knowledge")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertNotIn("body", report["knowledge"])
 
     def test_partial_questa(self):
         with tempfile.TemporaryDirectory() as tmp:

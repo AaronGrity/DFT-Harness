@@ -124,6 +124,9 @@ class Channels(unittest.TestCase):
             rows = list(map(json.loads, result.stdout.splitlines()))
             self.assertEqual({t["name"] for t in rows[1]["result"]["tools"]},
                              {"dft_capabilities", "dft_plan", "dft_review", "dft_stage", "dft_lookup"})
+            descriptions = {t["name"]: t["description"] for t in rows[1]["result"]["tools"]}
+            self.assertIn("version-sensitive", descriptions["dft_lookup"])
+            self.assertIn("DRC", descriptions["dft_lookup"])
             self.assertEqual(json.loads(rows[2]["result"]["content"][0]["text"]), cli)
             self.assertTrue(rows[3]["error"] and rows[4]["error"] and rows[5]["result"]["isError"])
             with patch("dft_agent.mcp.tools.query", side_effect=RuntimeError(SECRET)):

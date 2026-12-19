@@ -39,6 +39,18 @@ def register_hosts(sub):
     host.add_argument("--json", action="store_true", help="输出机器可读的连接状态")
 
 
+def register_knowledge(sub):
+    command = sub.add_parser("knowledge", help="检查、列出和检索离线 DFT 知识卡片")
+    operations = command.add_subparsers(dest="operation", required=True)
+    for name in ("check", "list", "search"):
+        operation = operations.add_parser(name)
+        operation.add_argument("--docs", type=Path, help="显式知识卡片目录")
+        operation.add_argument("--include-draft", action="store_true")
+        operation.add_argument("--include-deprecated", action="store_true")
+        if name == "search":
+            operation.add_argument("query")
+
+
 class SafeParser(argparse.ArgumentParser):
     def error(self, message):
         hint = getattr(self, "console_help", None)
@@ -68,6 +80,7 @@ def parser():
 
     workbench.register(sub)
     register_hosts(sub)
+    register_knowledge(sub)
     case = sub.add_parser("case", help="查看或串联一个不可变 Debug Case 清单")
     case_ops = case.add_subparsers(dest="operation", required=True)
     show_case = case_ops.add_parser("show", help="显示 Debug Case 当前状态")
@@ -95,7 +108,7 @@ def parser():
 
     doctor = sub.add_parser("doctor", help="Check local availability without starting tools or contacting a model")
     doctor.add_argument("--text", action="store_true", help="显示本机环境和修复建议")
-    doctor.add_argument("--require", choices=(*checks, "ai", "wave", "vcd"), action="append", default=[],
+    doctor.add_argument("--require", choices=(*checks, "ai", "wave", "vcd", "knowledge"), action="append", default=[],
                         help="指定本机检查项，可重复。缺项返回 2，不验证许可证或网络")
     qualify = sub.add_parser("qualify", help="Recheck reviewed site snapshots offline")
     qualify.add_argument("--records", type=Path, required=True)

@@ -1,6 +1,6 @@
 # DFT Harness
 
-[English](README.md) · [快速上手](#快速上手) · [搭建流程](#从需求搭建-dft-流程) · [CLI 与 GUI](harness/CONSOLE.md) · [MCP 与 Skills](#接入已有-agent) · [架构](ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md#参与改进)
+[English](README.md) · [快速上手](#快速上手) · [搭建流程](#从需求搭建-dft-流程) · [CLI 与 GUI](harness/CONSOLE.md) · [MCP 与 Skills](#接入已有-agent) · [离线知识](#离线-dft-知识) · [架构](ARCHITECTURE.md) · [参与贡献](CONTRIBUTING.md#参与改进)
 
 **面向芯片可测性设计（DFT）的 AI Agent Harness，支持 Siemens Tessent。** 通过 SSH 搭建测试流程，从 DRC 告警定位到日志原文，按故障模型核对 ATPG 覆盖率。
 
@@ -130,6 +130,20 @@ printf '%s\n' "$host_dir"
 预期结果指向路径 `p2` 的证据 `E1`。先检查选择寄存器是否正确更新，再查核内图样。
 
 接入真实工程时，需要指定工程描述和已批准的披露策略。MCP 服务只提供允许披露的字段和只读工具。宿主自带工具的权限需要单独核对。不要把含有现场路径或授权材料的生成目录提交到公共仓库。
+
+## 离线 DFT 知识
+
+随包知识库包含经过审阅、带版本范围的通用卡片，覆盖 Tessent Shell、Scan、ATPG、OCC、EDT、MBIST、IJTAG、SSN、多裸片访问、DRC、波形 X、首个错配、覆盖率、链调试和签核。卡片提供检查顺序、证据边界和停止条件，工程项目证据仍然优先。
+
+```sh
+./dft knowledge check
+./dft knowledge list
+./dft knowledge search "C4 clock load"
+```
+
+接入 Agent 后，遇到版本敏感的 Tessent 语义、DRC/C4、波形 X、首个错配、ATPG 或 coverage、MBIST、IJTAG/SSN、多裸片访问、ECO 复验、交付和 signoff 问题时，模型应主动调用 `dft_lookup`。返回的是知识卡片引用，不是当前项目观测或签核结论。没有命中时会返回 `knowledge_gap`，这表示本地资料缺口，不能自行编造命令。
+
+可阅读[知识包设计](docs/designs/2026-12-19-offline-dft-knowledge-pack-design.md)和[实现计划](docs/plans/2026-12-19-offline-dft-knowledge-pack.md)了解审阅与打包约定。
 
 ## 构建与验证
 

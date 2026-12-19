@@ -36,7 +36,7 @@ def serve(base, data, docs=None, log=None, stdin=None, stdout=None, rules=None,
           strict=False, inspect_tools=False):
     tools = [
         tool("dft_capabilities", "Show the DFT Harness capability catalog and safety boundary."),
-        tool("dft_lookup", "Search local Tessent notes. Return citations and excerpts.", "query"),
+        tool("dft_lookup", "Search reviewed offline DFT knowledge when a question is version-sensitive, concerns Tessent Shell semantics, DRC/C4, waveform X, first miscompare, ATPG/coverage, MBIST, IJTAG/SSN, multi-die, or handoff/signoff. Return bounded citations and excerpts. A missing hit is a knowledge gap, not evidence.", "query"),
         tool("dft_plan", "List DFT stage IDs, tools and prerequisites in this project."),
         tool("dft_stage", "Inspect one stage and its dependency order without running it.", "stage"),
         tool("dft_review", "Review clocks, links, SSN widths, TSDB handoffs and DRC exceptions."),

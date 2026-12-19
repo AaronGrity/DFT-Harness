@@ -1,6 +1,6 @@
 # DFT Harness
 
-[简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Draft a flow](#draft-a-dft-flow) · [CLI & GUI](harness/CONSOLE.md) · [MCP & Skills](#connect-an-agent) · [Architecture](ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
+[简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Draft a flow](#draft-a-dft-flow) · [CLI & GUI](harness/CONSOLE.md) · [MCP & Skills](#connect-an-agent) · [Offline knowledge](#offline-dft-knowledge) · [Architecture](ARCHITECTURE.md) · [Contribute](CONTRIBUTING.md)
 
 **An AI agent harness for chip design-for-test (DFT) with Siemens Tessent.** Trace DRC violations to log lines, check ATPG coverage by fault model, and draft flows over SSH.
 
@@ -130,6 +130,20 @@ The generated directory also contains a `DFT-HARNESS.md` capability panel, `AGEN
 The expected finding is `E1` on path `p2`. Check the selection register update before investigating the core patterns.
 
 For a real design, supply a project profile and an approved disclosure policy. The policy limits which fields the MCP server can return. The host’s own tools have separate permissions. Do not commit a generated connection directory that contains site-specific paths or authorization material.
+
+## Offline DFT knowledge
+
+The built-in pack contains reviewed, version-labelled engineering cards for Tessent Shell, Scan, ATPG, OCC, EDT, MBIST, IJTAG, SSN, multi-die access, DRC, waveform X, first miscompare, coverage, chain debug and signoff. Cards provide checks, evidence boundaries and stop conditions. Project evidence remains authoritative.
+
+```sh
+./dft knowledge check
+./dft knowledge list
+./dft knowledge search "C4 clock load"
+```
+
+When an agent host has `dft_lookup`, the model should call it for version-sensitive Tessent semantics, DRC/C4, waveform X, first miscompare, ATPG or coverage, MBIST, IJTAG/SSN, multi-die access, ECO recheck and handoff/signoff questions. A result is a knowledge-card citation. It is not a project observation or a signoff decision. A no-hit response contains `knowledge_gap`, which marks a missing local reference and must not be filled with an invented command.
+
+The [knowledge-pack design](docs/designs/2026-12-19-offline-dft-knowledge-pack-design.md) and [implementation plan](docs/plans/2026-12-19-offline-dft-knowledge-pack.md) describe the review and packaging contracts.
 
 ## Build and verify
 

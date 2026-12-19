@@ -1,6 +1,6 @@
 # Offline DFT Knowledge Pack Implementation Plan
 
-> **For agentic workers:** Implement task by task with independent review at each task boundary. Steps use checkbox syntax for tracking.
+> 本文记录离线 DFT 知识包的实现范围、接口约定和验证步骤。
 
 **Goal:** Add a reviewable offline Markdown knowledge pack that preserves Tessent knowledge, DFT methodology, and senior-engineer debug playbooks for weak intranet models.
 
@@ -388,10 +388,10 @@ Run `make test`. Expected result is all tests passing, with only the environment
 Run:
 
 ```bash
-export RUSTUP_HOME=/projects/.dft-rust/rustup
-export CARGO_HOME=/projects/.dft-rust/cargo
-export TMPDIR=/projects/.dft-rust/tmp
-export PATH=/projects/.dft-rust/cargo/bin:$PATH
+export RUSTUP_HOME="$HOME/.dft-rust/rustup"
+export CARGO_HOME="$HOME/.dft-rust/cargo"
+export TMPDIR="$HOME/.dft-rust/tmp"
+export PATH="$HOME/.dft-rust/cargo/bin:$PATH"
 make build-console CONSOLE=build/console-knowledge
 ```
 

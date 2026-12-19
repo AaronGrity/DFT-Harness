@@ -50,6 +50,8 @@ ATPG 同时列出 test coverage、fault coverage、total、relevant 和所用故
 ## 查询
 使用 dft_lookup 或 CLI lookup。通过 [命令速查](references/commands.md) 定位物理页。区分版本和来源，缺少原书语法时优先查已安装版本的 help 与当前脚本，不猜参数。
 
+模型需要在以下情形主动调用 `dft_lookup`。问题涉及版本敏感的 Tessent Shell 命令或语义、DRC/C4、波形 X、首个错配、ATPG 或 coverage、MBIST、IJTAG/SSN、多裸片访问、ECO 复验、交付或 signoff 时，应先用简短的工程问题检索，再结合当前已授权的项目证据回答。检索结果中的 knowledge card 是通用方法或手册定位，project evidence 是当前项目材料，model inference 是推断，三者必须分开标注。没有调用 `dft_lookup` 时，不要声称查阅了本地知识卡片或随包手册。无命中时把 `knowledge_gap` 当作待补知识边界，不要编造命令或来源。
+
 ## 架构评审
 用 dft_plan 和 dft_review 核对生产者与消费者、时钟、豁免和交付物。按任务选读 [SSN](references/ssn.md) 或 [3D IC](references/stack.md)。区分脚本静态发现、待确认假设和运行结果。每条风险给出一个可以推翻假设的检查。
 

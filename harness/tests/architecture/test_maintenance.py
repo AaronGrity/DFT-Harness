@@ -16,6 +16,18 @@ HARNESS = ROOT / "harness"
 
 
 class Maintenance(unittest.TestCase):
+    def test_public_knowledge_workflow_is_documented(self):
+        for name in ("README.md", "README.zh-CN.md", "CONTRIBUTING.md", "harness/HOSTS.md", "harness/QUICKSTART.md"):
+            text = (ROOT / name).read_text(encoding="utf-8")
+            with self.subTest(name=name):
+                self.assertIn("knowledge", text.lower())
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("dft knowledge check", readme)
+        self.assertIn("dft_lookup", readme)
+        self.assertIn("knowledge_gap", readme)
+        self.assertIn("docs/designs/2026-12-19-offline-dft-knowledge-pack-design.md", readme)
+        self.assertIn("docs/plans/2026-12-19-offline-dft-knowledge-pack.md", readme)
+
     def test_navigation_links_and_roles(self):
         docs = [*ROOT.glob("*.md"), *HARNESS.glob("*.md"), *(ROOT / "docs").rglob("*.md")]
         for doc in docs:

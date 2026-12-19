@@ -92,6 +92,10 @@ def run(args):
         from dft_agent.advice.experience import command
 
         return command(args)
+    if action == "knowledge":
+        from dft_agent.cli.knowledge import command
+
+        return command(args)
     if action == "propose":
         from dft_agent.advice import changes
         from dft_agent.checks import freeze
@@ -134,6 +138,8 @@ def run(args):
     if action == "doctor":
         from dft_agent.cli.environment import discover
         from dft_agent.runs.qualification import installed_engine, pair
+        from dft_agent.advice.knowledge import pack_status
+        from dft_agent.core.resources import ASSETS
 
         paths, checks = discover()
 
@@ -142,6 +148,14 @@ def run(args):
         except (OSError, ValueError, KeyError, TypeError):
             versions = None
         optional = optional_components(bool(versions))
+        knowledge = pack_status(ASSETS / "skills" / "tessent-dft-assistant" / "references")
+        checks["knowledge"] = dict(
+            label="DFT knowledge pack",
+            purpose="离线 DFT 知识卡片",
+            ok=knowledge["ok"],
+            missing=[] if knowledge["ok"] else ["knowledge pack"],
+            hint="; ".join(knowledge["errors"]) if not knowledge["ok"] else "",
+        )
         missing = [name for name, version in optional["waveform_packages"].items() if not version]
         for key, purpose in (("wave", "FST 读取"), ("vcd", "VCD 转换及读取")):
             gaps = missing + (["vcd2fst"] if key == "vcd" and not optional["vcd2fst"] else [])
@@ -160,6 +174,7 @@ def run(args):
             api_configured=bool(os.getenv("DFT_API_URL") and os.getenv("DFT_API_MODEL")),
             api_key_present=bool(os.getenv("DFT_API_KEY")),
             optional=optional,
+            knowledge=knowledge,
             live_checks=False,
         )
     if action == "guide":

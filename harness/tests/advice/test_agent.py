@@ -415,22 +415,36 @@ class Interfaces(Case):
             req(5, "tools/call", name="dft_debug", arguments={"path": "/etc/passwd"}),
             req(6, "tools/call", name="dft_debug", arguments={}),
             req(7, "tools/call", name="dft_lookup", arguments={"query": "check_design_rules"}),
+            req(8, "tools/call", name="dft_lookup", arguments={"query": "drc-playbook"}),
         ]
         log = self.root / "test.log"
         log.write_text("Error: proprietary_instance\n")
         output = io.StringIO()
         rules = rules_for("mcp", ["dft_stage.order", "dft_debug.log_status",
-                                  "dft_lookup.hits.line", "dft_lookup.hits.text"], "filter_fabric")
+                                  "dft_lookup.hits.line", "dft_lookup.hits.text",
+                                  "dft_lookup.hits.id", "dft_lookup.knowledge_gap"], "filter_fabric")
         serve(*profile("ssn", samples.design(self, "ssn")), log=log, rules=rules, stdin=io.StringIO("\n".join(map(json.dumps, calls))), stdout=output)
         self.assertNotIn("proprietary_instance", output.getvalue())
         results = [json.loads(line) for line in output.getvalue().splitlines()]
-        self.assertEqual(len(results), 7)
+        self.assertEqual(len(results), 8)
         self.assertEqual(len(results[1]["result"]["tools"]), 6)
         self.assertIn("ctrl.mbist", results[2]["result"]["content"][0]["text"])
         for reply in results[3:5]:
             self.assertEqual(reply["error"]["code"], -32602)
         self.assertIn("FAIL", results[5]["result"]["content"][0]["text"])
         self.assertIn("542", results[6]["result"]["content"][0]["text"])
+        lookup_result = json.loads(results[6]["result"]["content"][0]["text"])
+        self.assertFalse(lookup_result["knowledge_gap"])
+        card_result = json.loads(results[7]["result"]["content"][0]["text"])
+        self.assertIn("id", card_result["hits"][0])
+
+        miss = req(9, "tools/call", name="dft_lookup", arguments={"query": "qzv-987654321"})
+        out = io.StringIO()
+        serve(*profile("ssn", samples.design(self, "ssn")), log=log, rules=rules,
+              stdin=io.StringIO("\n".join(map(json.dumps, [dict(jsonrpc="2.0", method="initialize", id=1),
+                  dict(jsonrpc="2.0", method="notifications/initialized"), miss]))), stdout=out)
+        miss_result = [json.loads(line) for line in out.getvalue().splitlines()][-1]
+        self.assertTrue(json.loads(miss_result["result"]["content"][0]["text"])["knowledge_gap"])
 
 
 if __name__ == "__main__":

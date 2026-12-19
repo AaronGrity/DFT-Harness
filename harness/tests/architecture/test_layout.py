@@ -12,6 +12,17 @@ from pathlib import Path
 
 HARNESS = Path(__file__).resolve().parents[2]
 PACKAGE = HARNESS / "dft_agent"
+KNOWLEDGE_REFERENCES = [
+    "references/index.md", "references/tessent/commands.md", "references/tessent/versions.md",
+    "references/tessent/shell-basics.md", "references/tessent/common-errors.md",
+    "references/methodology/scan.md", "references/methodology/atpg.md", "references/methodology/occ.md",
+    "references/methodology/edt.md", "references/methodology/mbist.md", "references/methodology/ijtag.md",
+    "references/methodology/ssn.md", "references/methodology/multi-die.md",
+    "references/debug/drc.md", "references/debug/waveform-x.md", "references/debug/first-miscompare.md",
+    "references/debug/coverage.md", "references/debug/chain-debug.md", "references/debug/debug-playbooks.md",
+    "references/handoff/block-delivery.md", "references/handoff/eco-recheck.md",
+    "references/handoff/signoff-checklist.md",
+]
 
 
 class Layout(unittest.TestCase):
@@ -70,7 +81,7 @@ class Layout(unittest.TestCase):
 
     def test_reject_unreviewed_examples_before_creating_archive(self):
         root = self.cwd / "copy"
-        for folder in ("dft_agent", "profiles", "examples", "integrations/wave-mcp", "workbench"):
+        for folder in ("dft_agent", "profiles", "examples", "integrations/wave-mcp", "workbench", "skills"):
             shutil.copytree(HARNESS / folder, root / folder)
         for name in ("build.py", "modules.txt", "flow.csv", "examples.sha256"):
             shutil.copyfile(HARNESS / name, root / name)
@@ -128,3 +139,22 @@ class Layout(unittest.TestCase):
         self.assertNotEqual(p.returncode, 0)
         self.assertIn(b"invalid worker request", p.stderr)
         self.assertNotIn(b"ImportError", p.stderr)
+
+    def test_reviewed_knowledge_references_are_explicitly_packaged(self):
+        proc = self.build()
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        with zipfile.ZipFile(self.app) as app:
+            for relative in KNOWLEDGE_REFERENCES:
+                self.assertIn("skills/tessent-dft-assistant/" + relative, app.namelist())
+
+    def test_unlisted_knowledge_reference_is_rejected(self):
+        root = self.cwd / "copy"
+        shutil.copytree(HARNESS, root)
+        shutil.copyfile(HARNESS.parent / "LICENSE", self.cwd / "LICENSE")
+        extra = root / "skills/tessent-dft-assistant/references/unlisted.md"
+        extra.parent.mkdir(parents=True, exist_ok=True)
+        extra.write_text("unlisted", encoding="utf-8")
+        proc = self.build(root)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertIn("unlisted knowledge reference", proc.stderr)
+        self.assertFalse(self.app.exists())

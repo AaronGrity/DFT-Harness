@@ -53,6 +53,18 @@ def package(out, rc=0):
 
 @unittest.skipUnless(ENGINE.exists(), "build release for installation tests")
 class Release(unittest.TestCase):
+    def test_linux_bundle_does_not_embed_packaging_time(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            script = resources.HOME.parent / "packaging/release.sh"
+            env = dict(PATH="/usr/bin:/bin", LANG="C.UTF-8", HOME=tmp, TMPDIR=tmp, DFT_PYTHON=sys.executable)
+            build = subprocess.run([script, root / "dist", ENGINE], cwd=root, env=env,
+                                   capture_output=True, timeout=60)
+            self.assertEqual(build.returncode, 0, build.stderr)
+            bundle, = (root / "dist").glob("*.tar.gz")
+            with bundle.open("rb") as f:
+                self.assertEqual(f.read(8)[4:], bytes(4), "gzip must not record the wall clock")
+
     def test_root_launcher_prefers_the_moved_pair_and_exports_portable_host_commands(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)

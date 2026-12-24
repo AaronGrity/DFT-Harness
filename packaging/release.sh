@@ -25,7 +25,8 @@ cp packaging/INSTALL.md "$root/README.md"
 (cd "$root/console" && sha256sum -c --quiet SHA256SUMS)
 "$root/install.sh" --offline --prefix "$tmp/prefix"
 "$tmp/prefix/bin/dft" doctor | "$python" -IB -c 'import json,sys;sys.exit(not json.load(sys.stdin)["pair_compatible"])'
-tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf "$tmp/bundle.tar.gz" -C "$tmp" "$name"
+tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --use-compress-program='gzip -n' \
+    -cf "$tmp/bundle.tar.gz" -C "$tmp" "$name"
 mv -n "$tmp/bundle.tar.gz" "$out/$name.tar.gz"
 test ! -e "$tmp/bundle.tar.gz" || { echo "Choose a fresh output directory" >&2; exit 1; }
 (cd "$out" && sha256sum "$name.tar.gz" > "$name.tar.gz.sha256")

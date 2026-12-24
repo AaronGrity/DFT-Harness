@@ -6,7 +6,6 @@ read-only DFT tool boundary. A separate path handles all native execution.
 
 import json
 import os
-import sys
 from pathlib import Path
 
 from dft_agent.advice import disclosure as policy
@@ -30,13 +29,19 @@ SKILL_FILES = (
 )
 
 
-def _server(args):
+def has_inputs(args):
+    return any((args.project is not None, args.root, args.disclosure, args.library, args.backend)) or any(
+        getattr(args, name) for name in FILES
+    )
+
+
+def server(args):
     from dft_agent.project.profiles import profile
 
     values = [(k, getattr(args, k)) for k in FILES if getattr(args, k)]
     if args.example:
         require(
-            not any((args.project, args.root, args.disclosure, args.library, args.backend, values)),
+            not has_inputs(args),
             "the fixed example cannot use other inputs",
         )
         return ["mcp-example"], sorted(EXAMPLE_TOOLS)
@@ -88,33 +93,35 @@ def _content(value):
     return json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
 
 
-def _files(argv, names):
-    # Keep venv's interpreter path even when it is a symlink to a system Python.
-    python = os.path.abspath(sys.executable)
-    if resources.HOME.is_file():
-        cmd = ["-I", "-B", str(resources.HOME), *argv]
-    else:
-        cmd = ["-E", "-s", "-B", str(resources.HOME / "agent.py"), *argv]
-    require(
-        all(all(c.isprintable() for c in s) for s in [python, *cmd]), "control characters in client paths"
-    )
-    server = {"command": python, "args": cmd, "exposure": "direct", "timeout": 120}
-    settings = {"autoEnableCodemode": False, "mcpServers": {"dft": server}}
+def codex_table(name, python, cmd, names):
     # A JSON array of ordinary printable strings is also a TOML array.
-    toml = (
+    return (
         "\n".join(
             [
-                "[mcp_servers.dft]",
+                f"[mcp_servers.{name}]",
                 "command = " + json.dumps(python, ensure_ascii=False),
                 "args = " + json.dumps(cmd, ensure_ascii=False),
-                "enabled = true",
+                # Keep the defaults and key order used by "codex mcp add".
+                "startup_timeout_sec = 120.0",
+                "tool_timeout_sec = 120.0",
                 "enabled_tools = " + json.dumps(names),
-                "startup_timeout_sec = 120",
-                "tool_timeout_sec = 120",
             ]
         )
         + "\n"
     )
+
+
+def skill_files():
+    return {
+        "LICENSE": resources.project_license(),
+        **{name: (resources.ASSETS / SKILL / name).read_text(encoding="utf-8") for name in SKILL_FILES},
+    }
+
+
+def _files(argv, names):
+    python, cmd = resources.invocation(argv)
+    entry = {"command": python, "args": cmd, "exposure": "direct", "timeout": 120}
+    settings = {"autoEnableCodemode": False, "mcpServers": {"dft": entry}}
     models = {
         "providers": {
             "intranet": {
@@ -141,14 +148,10 @@ def _files(argv, names):
     output = {
         ".pi/mcp.json": _content(settings),
         ".mcp.json": _content(claude_settings),
-        ".codex/config.toml": toml,
+        ".codex/config.toml": codex_table("dft", python, cmd, names),
         "models.example.json": _content(models),
-        ".agents/" + SKILL + "/LICENSE": resources.project_license(),
+        **{".agents/" + SKILL + "/" + name: text for name, text in skill_files().items()},
     }
-    for name in SKILL_FILES:
-        output[".agents/" + SKILL + "/" + name] = (resources.ASSETS / SKILL / name).read_text(
-            encoding="utf-8"
-        )
     intro = (
         "合成 TAM 示例。只读发行包自带的双实例案例，不连接现场资料。"
         if argv == ["mcp-example"]
@@ -171,7 +174,7 @@ def _files(argv, names):
 
 def run(args):
     require(not os.path.lexists(args.out), "destination already exists, choose a new directory")
-    argv, names = _server(args)
+    argv, names = server(args)
     files = _files(argv, names)
     # Create an exclusive, private directory only after all validation succeeds.
     args.out.mkdir(mode=0o700)

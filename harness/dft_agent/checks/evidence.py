@@ -171,7 +171,7 @@ def collect(attempt: Path, stage: dict) -> dict:
 
     def scan(path):
         with path.open(errors="replace", encoding="utf-8") as lines:
-            return scan_lines(lines, code if type(code) is int else None)
+            return scan_lines(lines, code if type(code) is int else None, event_stats=True)
 
     verify(case, stage["script"], stage["script_sha256"])
     for name, expected in inputs.items():

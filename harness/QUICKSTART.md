@@ -1,5 +1,13 @@
 # DFT Harness 操作指南
 
+## 在工程目录打开 Codex
+
+已安装 CLI 时，运行一次 `dft setup codex --global`，以后在工程目录执行 `codex`。只接入当前工程时，在该目录使用 `dft setup codex --project`。进入新会话，用 `/mcp` 检查 `dft`，直接问「如何排查 C4？请引用知识卡片，指出缺少的工程证据」。
+
+`dft host` 可查看本地配置。默认只查知识，不需示例、设计资料或单独的模型 API。允许查询工程材料时，按[宿主指南](HOSTS.md)显式绑定 `dft_project`。
+
+接手已有 RTL 时，经授权在设计根目录运行 `dft setup codex --project --flow --flow-out .dft-review --flow-job .dft-job`，重开 Codex。可以直接说「根据当前文件清单和约束生成 rtl.drc，先确认缺件和脚本」。只要预览时省略两个输出选项。AI 可获得相对路径、设计元数据和生成命令。作业目录包含私有输入副本。工程盘点、方法卡、冻结和独立批准后的执行见 [Flow 指南](FLOW.md#从已有-rtl-生成并运行单个目标)。
+
 ## 第一次使用工作台
 
 先在源码根目录或安装目录执行 `export PATH="$PWD:$PATH"`，再切换到设计目录运行 `dft`。下文的 `./dft` 表示部署目录中的启动文件，在自己的设计目录请用 `dft`。直接输入 `C4` 或 `规划 Flow`，回车提交。可用 `选文件`、`打开 路径` 和 `换日志` 切换材料。数字键只选择屏幕上最近列出的操作或候选文件。`/help` 看帮助，`/quit` 退出。
@@ -78,7 +86,7 @@ python3.9 -IB dft.pyz workbench -p "$PROFILE" --root "$ROOT_DIR" \
 - 波形页可单独导入本机 `diagnose-pattern` 的 CANDIDATES、`trace-x` 的已知结果，以及 `debug` 的 C27 控制窗口 JSON。只有原始日志时不会推断波形。命令示例见 [图样首错](integrations/wave-mcp/PATTERN.md)、[X 传播](integrations/wave-mcp/XTRACE.md) 和 [DRC](integrations/wave-mcp/DEBUG.md)。导入外部文件不会改变项目快照中的证据。
 - 快照、终端记录、复核单都可能包含工程标识和测量值。请在获准环境保存。客户工程和现场凭据均不需要写入发行目录。
 
-## 沿用 Codex 或 Pi
+## 为 Codex、Claude Code 或 Pi 创建独立接入目录
 
 ```sh
 python3.9 -IB dft.pyz connect --example --out dft-lab

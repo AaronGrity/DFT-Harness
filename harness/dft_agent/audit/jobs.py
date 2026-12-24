@@ -13,7 +13,7 @@ from dft_agent.core.files import read, stable_stream
 from dft_agent.core.records import parse
 from dft_agent.core.text import clean
 from dft_agent.diagnostics.logs import exit_file, scan_lines
-from dft_agent.flow.contracts import required_checks, tool_for
+from dft_agent.flow.contracts import binding_info, required_checks, tool_for
 from dft_agent.flow.files import verify
 from dft_agent.flow.graph import design_units
 from dft_agent.flow.inventory import source_status
@@ -299,6 +299,33 @@ def audit(args, *, candidate=None, source_lines=None):
     return result
 
 
+def _inspect_script(result, folder, checked, step):
+    """A prepared dofile moves, but its bytes must still match the reviewed draft."""
+    draft = relative(step["script"])
+    expected = read(folder, draft)[1]
+    try:
+        raw = read(result.root, "job.dft.json", 8 * 2**20)
+    except FileNotFoundError:
+        result.inspect(draft, expected=expected, role="script")
+        return
+    job = parse(raw.decode("utf-8"))
+    info = binding_info(job)
+    require(info.get("manifest_sha256") == checked["manifest_sha256"]
+            and info.get("flow_sha256") == read(folder, "flow.json")[1],
+            "作业与所审阅的 manifest 不符")
+    sid = step["id"]
+    script = relative(sid + ".do")
+    rows = job.get("stages")
+    require(isinstance(rows, list) and all(isinstance(row, dict) for row in rows), "无效的作业阶段")
+    selected = [row for row in rows if row.get("id") == sid]
+    require(job.get("schema") == 2 and job.get("root") == "." and len(selected) == 1
+            and tool_for(step) == selected[0].get("tool") == "dofile"
+            and selected[0].get("script") == script and selected[0].get("design") == step["design"]
+            and isinstance(selected[0].get("binding"), dict)
+            and selected[0]["binding"].get("script_sha256") == expected, "作业与审阅阶段或脚本不符")
+    result.inspect(script, expected=expected, role="script")
+
+
 def _one(args, folder, checked, doc, plan, spec, stages, source_lines=None):
     step = stages.get(args.stage)
     require(step and step["status"] == "draft", "只能核对已具备输入和命令草稿的阶段")
@@ -307,8 +334,7 @@ def _one(args, folder, checked, doc, plan, spec, stages, source_lines=None):
     unit = dict(design_units(spec)[step["design"]], release=spec.get("release"))
     require(not args.patterns_root or args.patterns_log, "--patterns-root 应与 --patterns-log 一起使用")
     result = _Audit(args.job_root)
-    script = relative(step["script"])
-    result.inspect(script, expected=read(folder, script)[1], role="script")
+    _inspect_script(result, folder, checked, step)
     sources = {x["path"]: x for x in plan["inputs"]}
     for path in step["source_inputs"]:
         item = sources[path]

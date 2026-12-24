@@ -6,10 +6,12 @@ asks a model for a conclusion and never starts an EDA executable.
 
 from pathlib import Path
 
-from dft_agent.diagnostics.logs import read_log
+from dft_agent.diagnostics.logs import TIPS, read_log
 
 
 CATEGORY_ACTIONS = {
+    "UNDEFINED_MODULE": TIPS["UNDEFINED_MODULE"],
+    "ERROR": "从首条工具错误的行号回查失败命令和输入，保留原始日志与退出码，修复后在独立目录复跑。",
     "DRC": "核对首条 DRC 的对象、模式和约束，再决定修复或受控 waiver。",
     "CLOCK": "检查相关时钟的可达性、OCC 配置和 capture 条件。",
     "C27": "绑定网表、库和对应波形后运行 --case，确认毛刺路径及实际时间窗口。",

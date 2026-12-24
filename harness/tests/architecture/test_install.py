@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -31,6 +32,10 @@ class Install(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         env = dict(HOME=str(self.base), PATH="/usr/bin:/bin")
         report = json.loads(subprocess.check_output([self.binary, "doctor"], cwd=self.base, env=env))
+        version = re.search(r'^version = "([^"]+)"$', (ROOT / "pyproject.toml").read_text(), re.M)[1]
+        displayed = subprocess.check_output([self.binary, "--version"], cwd=self.base, env=env, text=True)
+        self.assertEqual(displayed.strip(), "DFT Harness " + version)
+        self.assertEqual(report["harness_version"], version)
         self.assertFalse(report["pair_compatible"])
         self.assertFalse(report["live_checks"])
         self.assertFalse(report["optional"]["display_configured"])

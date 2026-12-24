@@ -117,7 +117,7 @@ def _capture(d, key, value):
     d[key] = value
 
 
-def _brief(spec, text):
+def add_goal(spec, text):
     """Use only recognized phrases. Do not save free-form requests as project data."""
     require(isinstance(text, str) and len(text) <= 4096, "需求说明最多 4096 字符")
     text = unicodedata.normalize("NFKC", text)
@@ -407,12 +407,23 @@ def estimates(unit, features, budget):
     return metrics, risks
 
 
+def drc_only_2025_4(spec, features):
+    """The flat RTL reader has a narrower release contract than insertion."""
+    return (
+        spec.get("release") == "2025.4"
+        and spec.get("topology") == "flat"
+        and spec.get("input") == "rtl"
+        and spec.get("level") == "chip"
+        and set(features) - {"atpg"} == {"scan"}
+    )
+
+
 def propose(data, brief=""):
     """Return editable explicit facts and a separate derived proposal."""
     spec = deepcopy(data)
     _validate(spec)
     if brief:
-        _brief(spec, brief)
+        add_goal(spec, brief)
         _validate(spec)
     counts = spec["counts"]
     blocks = spec.get("blocks", [])
@@ -584,6 +595,8 @@ def propose(data, brief=""):
         assumptions.append(
             "2025.4 实验范围限于 flat 芯片 RTL、边界扫描辅助脚、MBIST、EDT、OCC 与 Scan。现场仍需复核。"
         )
+    elif drc_only_2025_4(spec, features):
+        assumptions.append("2025.4 单片基础 Scan 仅支持 rtl.drc。综合及后续阶段仍需适配现场版本。")
     elif release and not re.fullmatch(r"2026\.1(?:[._-][A-Za-z0-9]+)*", release):
         risks["tool_release"] = "当前版本或结构超出 2026.1 模板与 2025.4 单芯片实验范围，需核对现场命令。"
     return spec, dict(

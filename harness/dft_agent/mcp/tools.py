@@ -16,12 +16,14 @@ FINDING_TOOLS = {
 CAPABILITIES = (
     dict(id="architecture", name="架构规划", entry="dft_plan / dft_stage",
          detail="查看 DFT 阶段、依赖、工具和缺件"),
-    dict(id="flow", name="Flow 搭建", entry="dft_plan / dft_stage",
-         detail="从 RTL、综合网表、2.5D 或 3D 目标整理可复核流程"),
+    dict(id="flow", name="已有流程复核", entry="dft_plan / dft_stage",
+         detail="查询已声明的目标、阶段和依赖顺序"),
     dict(id="debug", name="日志调试", entry="dft_debug",
          detail="提取 DRC、退出状态、错配和覆盖率证据"),
-    dict(id="waveform", name="波形调查", entry="dft_trace_x / dft_diagnose_mismatch",
-         detail="在已绑定波形和案例后追踪 X、C27 和首个错配"),
+    dict(id="rules", name="DRC 调查", entry="dft_explain_rule / dft_trace_path / dft_inspect_window",
+         detail="解释已选告警并核对绑定的路径和观测窗口"),
+    dict(id="waveform", name="波形调查", entry="dft_trace_x / dft_diagnose_mismatch / dft_wave_review",
+         detail="用已绑定的波形追踪 X、定位移位链异常或复核首个错配"),
     dict(id="review", name="交付复核", entry="dft_review / dft_delivery",
          detail="核对阶段交接、运行材料和核级接收缺口"),
     dict(id="recommend", name="工程建议", entry="dft_recommend",
@@ -29,20 +31,65 @@ CAPABILITIES = (
 )
 
 
-def capabilities():
+KNOWLEDGE_TOOLS = ("dft_capabilities", "dft_lookup")
+KNOWLEDGE = dict(id="knowledge", name="离线知识", entry="dft_lookup",
+                 detail="检索已审阅的 DFT 知识卡片、检查顺序和反证条件")
+FLOW_TOOLS = (
+    dict(id="intake", name="工程盘点", entry="dft_flow_discover / dft_flow_plan",
+         detail="从工程 RTL、清单和时钟约束提取事实并按知识卡预览脚本"),
+    dict(id="authoring", name="Flow 生成", entry="dft_flow_build / dft_flow_prepare",
+         detail="只向预设的新目录写入已复核的草稿或输入副本"),
+    dict(id="supervised", name="单计划执行", entry="dft_flow_job / dft_flow_run / dft_flow_result",
+         detail="独立监督器核验站点批准并复核作业结果"),
+)
+
+
+def capability_rows(names):
+    """Describe only the configured entry points for this server or host panel."""
+    rows = []
+    for item in (KNOWLEDGE, *CAPABILITIES, *FLOW_TOOLS):
+        entry = " / ".join(tool for tool in item["entry"].split(" / ") if tool in names)
+        if entry:
+            rows.append(dict(item, entry=entry))
+    return rows
+
+
+def capabilities(names=None):
     """Return the host-visible catalog without reading project material."""
     return dict(
         schema=1,
         product="DFT Harness",
         description="Tessent DFT 的只读规划、调试和证据复核层",
-        capabilities=[dict(item) for item in CAPABILITIES],
+        capabilities=capability_rows(names) if names is not None else [dict(item) for item in CAPABILITIES],
+        tools=sorted(names) if names is not None else [],
         safety=dict(read_only=True, execution_authorized=False, signoff_granted=False),
         next_steps=[
-            "先调用 dft_recommend，说明当前目标或症状",
-            "再用 dft_plan 或 dft_stage 查看工程范围",
+            "按本次服务列出的工具核对已授权的工程资料",
             "需要执行、修改或签核时回到本地 CLI 和人工审批流程",
         ],
     )
+
+
+def knowledge_query(name, args):
+    """No project, local document root, disclosure file or example is accepted here."""
+    if name == "dft_capabilities":
+        return dict(
+            capabilities(KNOWLEDGE_TOOLS), scope="knowledge",
+            description="只读查询随包 DFT 知识。当前服务未绑定工程资料。",
+            project_capabilities=[item["name"] for item in CAPABILITIES],
+            optional_services=[item["name"] for item in FLOW_TOOLS],
+            next_steps=[
+                "用 dft_lookup 检索 DFT 问题，引用知识卡片并注明版本范围",
+                "仅在另有已授权的工程服务时，使用该服务列出的工具核对工程证据",
+                "工程盘点可用 dft setup codex --project --flow 开启。生成需指定 --flow-out，执行另需单计划服务。",
+            ],
+        )
+    if name != "dft_lookup":
+        raise ValueError("unknown knowledge tool")
+    from dft_agent.advice.reference import lookup
+
+    hits = lookup(args["query"], cards_only=True)
+    return dict(hits=hits, knowledge_gap=not hits)
 
 
 def facts(name, args, bound):
@@ -58,6 +105,7 @@ def facts(name, args, bound):
         "dft_review": set(),
         "dft_debug": set(),
         "dft_trace_x": set(),
+        "dft_wave_review": set(),
         "dft_diagnose_mismatch": set(),
         "dft_delivery": set(),
         "dft_recommend": {"query"},
@@ -83,6 +131,10 @@ def facts(name, args, bound):
         if bound.get("pattern_view") is None:
             raise ValueError("unbound pattern diagnosis")
         return bound["pattern_view"]
+    if name == "dft_wave_review":
+        if bound.get("wave_view") is None:
+            raise ValueError("unbound wave review")
+        return bound["wave_view"]
     if name == "dft_trace_x":
         if bound.get("x_view") is None:
             raise ValueError("unbound X trace")

@@ -50,7 +50,7 @@ def install(args):
     try:
         if release:
             copy_release(ROOT / "console", home)
-            lock = home / "requirements.txt"
+            lock = home / ("requirements-py310.txt" if sys.version_info[:2] == (3, 10) else "requirements.txt")
         else:
             subprocess.run([sys.executable, "-IB", str(source), "--cli-only",
                             "--out", str(home / "dft.pyz")], check=True)

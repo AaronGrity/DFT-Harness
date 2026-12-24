@@ -7,7 +7,7 @@ import shutil
 import sys
 
 from dft_agent.cli.arguments import parser
-from dft_agent.core.resources import HOME
+from dft_agent.core.resources import HARNESS_VERSION, HOME
 from dft_agent.diagnostics.logs import read_log
 from dft_agent.project.engineering import rtl_drc
 
@@ -60,6 +60,10 @@ def run(args):
         from dft_agent.cli import connect
 
         return connect.run(args)
+    if action == "setup":
+        from dft_agent.cli import codex
+
+        return codex.setup(args)
     if action == "host":
         from dft_agent.cli import host
 
@@ -68,6 +72,10 @@ def run(args):
         from dft_agent.mcp.hosts import serve_example
 
         return serve_example()
+    if action == "mcp-knowledge":
+        from dft_agent.mcp.stdio import serve_knowledge
+
+        return serve_knowledge()
     if action == "case":
         from dft_agent.cli import case
 
@@ -162,6 +170,7 @@ def run(args):
             checks[key] = dict(label="Wave MCP", purpose=purpose, ok=not gaps, missing=gaps,
                                hint="缺少 " + ", ".join(gaps) if gaps else "")
         return dict(
+            harness_version=HARNESS_VERSION,
             platform=platform.system(),
             machine=platform.machine(),
             versions=versions,
@@ -253,6 +262,17 @@ def main():
             else:
                 print(json.dumps(result, ensure_ascii=False, indent=2))
             return {"FAIL": 1, "INCOMPLETE": 2, "REVIEW": 0}[result["status"]]
+        if args.action == "flow" and args.operation == "wave":
+            if args.format == "openui":
+                from dft_agent.cli.openui import render
+
+                print(render("wave", result), end="")
+            else:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            status = result["recheck"]["status"]
+            if status == "NOT_RUN":
+                return {"matched": 0, "failed": 1, "unknown": 2}[result["before"]["state"]]
+            return {"WINDOW_MATCHES": 0, "STILL_FAILING": 1}.get(status, 2)
         if args.action == "doctor":
             from dft_agent.cli.environment import render
 
@@ -322,8 +342,10 @@ def main():
             "recommend",
             "workbench",
             "connect",
+            "setup",
             "host",
             "mcp-example",
+            "mcp-knowledge",
             "init",
             "architect",
             "flow",

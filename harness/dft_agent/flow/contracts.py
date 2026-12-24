@@ -96,12 +96,19 @@ def validate_review(model):
         require(meta["status"] == expected, "草稿状态与依赖或交付不符")
 
 
-def validate_binding(root, data):
-    """Detect stale local bindings before planning. Site approval remains independent."""
+def binding_info(data):
+    """Validate the profile seal before using any recorded stage or path."""
+    require(isinstance(data, dict), "无效的绑定工程")
     info = data.get("flow_binding")
     require(isinstance(info, dict), "绑定工程的范围信息无效")
     body = dict(data, flow_binding={k: v for k, v in info.items() if k != "profile_sha256"})
     require(info.get("profile_sha256") == sha(body), "绑定工程已变更，请重新绑定")
+    return info
+
+
+def validate_binding(root, data):
+    """Detect stale local bindings before planning. Site approval remains independent."""
+    binding_info(data)
     seen = {}
     for s in data["stages"]:
         pin = s["binding"]

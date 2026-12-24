@@ -4,7 +4,7 @@ OUT ?= build/dft.pyz
 CONSOLE ?= console
 CARGO_TARGET_DIR ?= supervisor/target
 
-.PHONY: check test-architecture test-smoke test test-closed-loop test-site test-rust build-cli build-console
+.PHONY: check test-architecture test-smoke test-codex test test-closed-loop test-site test-rust build-cli build-console
 
 check:
 	"$(PYTHON)" -IB harness/tools/architecture.py
@@ -12,10 +12,29 @@ check:
 test-architecture: check
 	cd harness && "$(PYTHON)" -EsB -m unittest discover -s tests/architecture -t . -v
 
+.PHONY: test-expert
+test-expert: check
+	cd harness && "$(PYTHON)" -EsB -m unittest -v tests.runs.test_rule_summary \
+		tests.flow.test_claims tests.flow.test_signal_rules tests.debug.test_drc_review \
+		tests.debug.test_recheck tests.flow.test_review_input tests.flow.test_mapping \
+		tests.flow.test_production_review tests.flow.test_windows tests.debug.test_wave_review tests.architecture.test_prompt_scope \
+		tests.flow.test_prepare tests.flow.test_discovery tests.debug.test_investigation_review \
+		tests.advice.test_rule_evaluation tests.architecture.test_flow_host tests.architecture.test_flow_assist
+
 # No site examples, archives, EDA tools, GUI, network or prebuilt supervisor.
-test-smoke: test-architecture
+test-smoke: test-architecture test-expert
 	cd harness && "$(PYTHON)" -EsB -m unittest -v tests.flow.test_flow_spec \
-		tests.debug.test_debug tests.console.test_light_facts tests.console.test_light_prompt
+		tests.debug.test_debug tests.console.test_light_facts tests.console.test_light_prompt \
+		tests.advice.test_knowledge_server
+
+# Optional real-client acceptance test. Uses a disposable home, never a model turn.
+test-codex:
+	cd harness && "$(PYTHON)" -EsB -m unittest -v tests.architecture.codex_client
+
+# Optional local integration. Provide a wave environment, Icarus Verilog and vcd2fst.
+.PHONY: test-wave-review
+test-wave-review: check
+	"$(PYTHON)" -IB harness/integrations/wave-mcp/test_review.py -v
 
 # Exercise the offline planning-to-Debug-Case lifecycle. This does not invoke EDA.
 test-closed-loop: check

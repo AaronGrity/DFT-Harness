@@ -1,4 +1,4 @@
-"""Read-only MCP tools. Paths and project are bound at process startup."""
+"""Stdio transport and read-only MCP servers. Optional authoring services live in cli."""
 
 import json
 import sys
@@ -9,7 +9,7 @@ from dft_agent.mcp import tools as queries
 PROTOCOL = "2025-06-18"
 
 
-def tool(name, description, arg=None):
+def tool(name, description, arg=None, *, read_only=True, open_world=False):
     schema = dict(type="object", properties={}, additionalProperties=False)
     if arg:
         schema["properties"][arg] = dict(type="string", minLength=1, maxLength=600)
@@ -18,7 +18,7 @@ def tool(name, description, arg=None):
         name=name,
         description=description,
         inputSchema=schema,
-        annotations=dict(readOnlyHint=True, destructiveHint=False, openWorldHint=False),
+        annotations=dict(readOnlyHint=read_only, destructiveHint=False, openWorldHint=open_world),
     )
 
 
@@ -31,12 +31,30 @@ def _visible_tools(tools, current):
     return [t for t in tools if t["name"] == "dft_capabilities" or t["name"] in current]
 
 
-def serve(base, data, docs=None, log=None, stdin=None, stdout=None, rules=None,
-          run_dir=None, profile=None, snapshot=None, x_view=None, pattern_view=None, delivery=None,
-          strict=False, inspect_tools=False):
-    tools = [
+def _knowledge_specs():
+    return [
         tool("dft_capabilities", "Show the DFT Harness capability catalog and safety boundary."),
         tool("dft_lookup", "Search reviewed offline DFT knowledge when a question is version-sensitive, concerns Tessent Shell semantics, DRC/C4, waveform X, first miscompare, ATPG/coverage, MBIST, IJTAG/SSN, multi-die, or handoff/signoff. Return bounded citations and excerpts. A missing hit is a knowledge gap, not evidence.", "query"),
+    ]
+
+
+def serve_knowledge():
+    """Serve static guidance in any working directory without constructing a project."""
+    return session(
+        _knowledge_specs(), queries.knowledge_query,
+        instructions=(
+            "For DFT or Tessent questions, use dft_lookup for reviewed offline guidance. "
+            "Cite card IDs and versions. This server cannot read projects or run EDA. "
+            "Only separately authorized project tools can supply project evidence. "
+            "Never treat guidance or a missing result as signoff."
+        ),
+    )
+
+
+def serve(base, data, docs=None, log=None, stdin=None, stdout=None, rules=None,
+          run_dir=None, profile=None, snapshot=None, x_view=None, pattern_view=None, delivery=None,
+          strict=False, inspect_tools=False, wave_view=None):
+    tools = _knowledge_specs() + [
         tool("dft_plan", "List DFT stage IDs, tools and prerequisites in this project."),
         tool("dft_stage", "Inspect one stage and its dependency order without running it.", "stage"),
         tool("dft_review", "Review clocks, links, SSN widths, TSDB handoffs and DRC exceptions."),
@@ -61,6 +79,8 @@ def serve(base, data, docs=None, log=None, stdin=None, stdout=None, rules=None,
         tools.append(tool("dft_delivery", "Read scoped block readiness and receiving gaps. No personnel data or approval."))
     if x_view is not None and "dft_trace_x" in policy.permitted_tools(rules):
         tools.append(tool("dft_trace_x", "Inspect the bound first X episode. Candidates are observations, never proof of a root cause."))
+    if wave_view is not None and "dft_wave_review" in policy.permitted_tools(rules):
+        tools.append(tool("dft_wave_review", "Use for the registered X or scan window, repair guidance and waveform recheck. Report gaps. A matching window leaves root cause and signoff open."))
     if strict:
         allowed = policy.permitted_tools(rules)
         tools = [t for t in tools if t["name"] == "dft_capabilities" or t["name"] in allowed]
@@ -70,7 +90,28 @@ def serve(base, data, docs=None, log=None, stdin=None, stdout=None, rules=None,
         return [t["name"] for t in tools]
     bound = dict(base=base, data=data, docs=docs, log=log, rules=rules,
                  run_dir=run_dir, profile=profile, snapshot=snapshot, x_view=x_view, pattern_view=pattern_view,
-                 delivery=delivery)
+                 delivery=delivery, wave_view=wave_view)
+    def query(name, args):
+        if name == "dft_capabilities":
+            current = policy.permitted_tools(rules) if strict else None
+            visible = _visible_tools(tools, current)
+            return queries.capabilities([entry["name"] for entry in visible])
+        return queries.query(name, args, bound)
+
+    return session(tools, query, stdin, stdout, rules, strict)
+
+
+def _valid(spec, args):
+    if not spec or not isinstance(args, dict):
+        return False
+    schema = spec["inputSchema"]
+    fields = schema["properties"]
+    return (set(schema.get("required", [])) <= args.keys() <= fields.keys()
+            and all(isinstance(v, str) and 0 < len(v) <= 600 and v in fields[k].get("enum", [v])
+                    for k, v in args.items()))
+
+
+def session(tools, query, stdin=None, stdout=None, rules=None, strict=False, instructions=None):
     ready = initialized = False
     for line in stdin or sys.stdin:
         reply = dict(jsonrpc="2.0", id=None)
@@ -100,6 +141,8 @@ def serve(base, data, docs=None, log=None, stdin=None, stdout=None, rules=None,
                     capabilities={"tools": {"listChanged": False}},
                     serverInfo=dict(name="tessent-dft-local", version="1.0"),
                 )
+                if instructions:
+                    reply["result"]["instructions"] = instructions
             elif method == "ping":
                 reply["result"] = {}
             elif not ready:
@@ -110,16 +153,11 @@ def serve(base, data, docs=None, log=None, stdin=None, stdout=None, rules=None,
             elif method == "tools/call":
                 name, args = params.get("name"), params.get("arguments", {})
                 spec = next((t for t in tools if t["name"] == name), None)
-                if (
-                    not spec
-                    or not isinstance(args, dict)
-                    or set(args) != set(spec["inputSchema"]["properties"])
-                    or not all(isinstance(v, str) and 0 < len(v) <= 600 for v in args.values())
-                ):
+                if not _valid(spec, args):
                     reply["error"] = dict(code=-32602, message="invalid tool or arguments")
                 else:
                     try:
-                        content = json.dumps(queries.query(name, args, bound), ensure_ascii=False)
+                        content = json.dumps(query(name, args), ensure_ascii=False)
                         error = False
                     except Exception:
                         content, error = "Tool failed. Check stage or local inputs.", True

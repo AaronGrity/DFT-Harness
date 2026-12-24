@@ -36,9 +36,12 @@ ALIAS_GROUPS = (
  ("first miscompare", "首个错配", "首次错配"),
  ("clock load", "时钟负载"),
 )
-ALIAS_MAP = {member: tuple(x for x in group if x != member) for group in ALIAS_GROUPS for member in group}
 
-
+def _has_alias(text, alias):
+    """Keep single-letter DFT terms such as X distinct from words like context."""
+    if not alias.isascii():
+        return alias in text
+    return re.search(r"(?<![a-z0-9_])" + re.escape(alias) + r"(?![a-z0-9_])", text) is not None
 
 def _legacy_documents(src):
     title = ""
@@ -139,23 +142,26 @@ def documents(folder, statuses=("reviewed",)):
                             yield ("local", label, n, page if p.suffix.lower() == ".txt" else None, title, text, None)
 
 
-def lookup(query, docs=None, limit=5, statuses=("reviewed",)):
+def lookup(query, docs=None, limit=5, statuses=("reviewed",), *, cards_only=False):
     if not isinstance(query, str) or not 1 <= len(query.strip()) <= 600:
         raise ValueError("provide 1..600 characters")
     tokens = terms(query)
     exact = query.strip().lower()
     expanded = set(tokens)
-    for group in ALIAS_GROUPS:
-        if any(member in exact for member in group):
-            for value in group:
-                expanded.update(terms(value))
+    aliases = {term for group in ALIAS_GROUPS if any(_has_alias(exact, word) for word in group)
+               for term in group}
+    for value in aliases:
+        expanded.update(terms(value))
 
     hits = []
     for idx, (kind, path, n, page, title, text, card) in enumerate(documents(docs, statuses=statuses)):
+        if cards_only and card is None:
+            continue
         head, body = title.lower(), text.lower()
         score = 0
         if head == exact: score += 1000
         if card and card["id"].lower() == exact: score += 950
+        if any(_has_alias(head, term) for term in aliases): score += 100
         if exact in head: score += 300
         if exact in body: score += 40
         score += sum((30 if token in head else 0) + (8 if token in body else 0) for token in expanded)

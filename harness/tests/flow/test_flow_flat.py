@@ -34,6 +34,26 @@ def compile_flow(**edits):
 
 
 class FlatTwoPass(unittest.TestCase):
+    def test_2025_4_basic_scan_enables_only_the_flat_rtl_check(self):
+        request = {**FULL, "release": "2025.4", "features": ["scan"]}
+        for faults in ([], ["stuck"], ["stuck", "transition"]):
+            spec, arch = propose({**request, "faults": faults})
+            graph = {s["id"]: s for s in derive(spec, arch)}
+            self.assertFalse(graph["rtl.drc"]["missing"])
+            script = emit(graph["rtl.drc"], spec)[1]
+            self.assertIn("check_design_rules", script)
+            self.assertNotIn("process_dft_specification", script)
+            self.assertIn("tool_release", graph["synthesis"]["missing"])
+            self.assertTrue(all(s["missing"] or s["blocked_by"]
+                                for sid, s in graph.items() if sid != "rtl.drc"))
+        for edit in (dict(topology="hierarchical"), dict(release="2025.4-preview"),
+                     dict(level="physical_block"), dict(features=["scan", "edt"]),
+                     dict(topology=None), dict(features=["scan", "occ"])):
+            with self.subTest(edit=edit):
+                spec, arch = propose({**request, **edit})
+                drc = next(s for s in derive(spec, arch) if s["id"] == "rtl.drc")
+                self.assertIn("tool_release", drc["missing"])
+
     def test_release_is_scoped(self):
         arch, graph, out = compile_flow()
         self.assertNotIn("tool_release", arch["risks"])

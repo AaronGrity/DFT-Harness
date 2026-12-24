@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dft-harness"
-version = "0.1.0"
+version = "0.2.0"
 description = "Offline-first DFT checks and flow planning for Siemens Tessent"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -14,7 +14,11 @@ dependencies = []
 classifiers = ["Operating System :: POSIX :: Linux"]
 
 [project.optional-dependencies]
-wave = ["wave-mcp==1.1.1", "mcp==2.3.0", "pywellen==0.25.7", "pyslang==12.2.0"]
+wave = [
+    "wave-mcp==1.1.1", "mcp==2.3.0", "pywellen==0.25.7",
+    "pyslang==11.0.0; python_version == '3.10'",
+    "pyslang==12.2.0; python_version != '3.10'",
+]
 
 [project.scripts]
 dft = "dft_harness:main"

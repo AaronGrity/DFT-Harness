@@ -4,9 +4,9 @@
 
 **面向芯片可测性设计（DFT）的 AI Agent Harness，支持 Siemens Tessent。** 通过 SSH 搭建测试流程，从 DRC 告警定位到日志原文，按故障模型核对 ATPG 覆盖率。
 
-**首选路径是 MCP 接入已有的 Agent 客户端。** 推荐把 DFT Harness 接入 Codex、Claude Code、Pi 等你已经在使用的客户端。宿主提供模型和对话能力，DFT Harness 提供 Tessent DFT Skill、只读 MCP 工具、离线知识卡片和证据边界。CLI 与 GUI 用于本地检查和人工审批。内置 API 作为需要显式授权时的备用模型通道。也可在[宿主指南](harness/HOSTS.md)中查看内网 Qwen 和客户端检查方法。
+**推荐[通过 MCP 接入已有 Agent](#首选-mcp-接入)。** 运行一次 `dft setup codex --global`，以后直接在工程目录启动 Codex。宿主提供模型，DFT Harness 提供 Tessent Skill 和离线知识卡片。要让 AI 读取当前 RTL、按团队经验规划阶段并生成脚本，请在授权工程启用[工程 Flow](#从需求搭建-dft-流程)。Claude Code、Pi 和内网 Qwen 也能使用同一组 [stdio 服务](harness/HOSTS.md)。
 
-随附的示例工程、日志和波形均由本项目自行构造。用自己的设计时，请通过 `-p` 指定工程描述。[查看示例来源与复验步骤](docs/development.md#示例来源与复验)。
+随附的示例工程、日志和波形均由本项目自行构造。已有工程描述时可通过 `-p` 查询。新接手 RTL 时可从 `dft flow discover` 开始。[查看示例来源与复验步骤](docs/development.md#示例来源与复验)。
 
 ## 时钟沿之间的 120 ps 脉冲
 
@@ -36,27 +36,34 @@ dft doctor
 
 ## 首选 MCP 接入
 
-建议先把 DFT Harness 作为 MCP 服务接入已有的 Agent 客户端。真实工程接入在字段获批后可以向模型提供 DFT Skill、`dft_lookup`、项目范围内的只读工具和离线知识包，同时由宿主控制对话、模型、权限和审批流程。这条路径不需要配置 `DFT_API_URL`。下面的合成连通性测试只开放固定的示例工具。
-
-在 DFT Harness 源码根目录执行以下命令，生成一个新的接入目录。`--out` 指向的目录不能预先存在。下面先用固定的合成案例验证客户端连通性。
+**直接在芯片工程目录打开 Codex。** 使用 Codex 自己的模型和凭据，无需配置 `DFT_API_URL` 和 `DFT_API_MODEL`。每个用户只需接入一次，以后进入任意工程目录运行 `codex` 即可。
 
 ```sh
-harness_root="$PWD"
-host_dir="$(mktemp -d)/dft-agent"
-"$harness_root/dft" connect --example --out "$host_dir"
-cd "$host_dir"
-"$harness_root/dft" host
+dft setup codex --global
+cd /path/to/your/design
+codex
 ```
 
-用你正在使用的客户端打开这个目录，确认生成的 MCP 配置后再提出 DFT 问题。
+在 Codex 中输入 `/mcp` 检查 `dft` 服务。可以直接提问，也可以输入 `$tessent-dft-assistant` 选中 Skill。试着问「Tessent 报 C4 时钟负载违规，第一步查什么？请引用知识卡片，列出还缺的工程证据。」
 
-| 客户端 | 在生成目录中启动 | 确认 MCP 连接 |
-| --- | --- | --- |
-| Codex | `codex` | `codex mcp list` 或 `/mcp` |
-| Claude Code | `claude` | `claude mcp list` 或 `/mcp` |
-| Pi | `pi` | `pi mcp list` |
+默认服务只提供 `dft_capabilities` 和 `dft_lookup`。它检索随包的已审阅卡片，不读取设计、不运行 EDA，也不加载示例。宿主自己的读文件和终端权限由宿主另行管理。在终端运行 `dft host` 可以查看配置。
 
-生成目录包含 `.codex/config.toml`、`.mcp.json`、`.pi/mcp.json` 和 DFT Skill 文件。启用前请检查其中的路径和披露策略。接入真实工程时，请把 `--example` 换成 `-p <工程 profile> --root <设计根目录> --disclosure <已批准的披露策略>`，并选择新的 `--out` 目录。详细的工程命令、信任提示和内网模型设置见[接入已有 Agent](#接入已有-agent)与[宿主指南](harness/HOSTS.md)。
+| 需求 | 操作 |
+| --- | --- |
+| 只给当前工程接入 | 在工程根目录运行 `dft setup codex --project`，检查配置后按站点规则处理 Codex 的信任提示。 |
+| 让 AI 根据现有 RTL 规划 | `dft setup codex --project --flow` 授权盘点工程并向宿主返回设计元数据、相对路径和脚本预览。加 `--flow-out .dft-review` 才能写入新草稿。 |
+| 只盘点一个设计 | 在工程根目录运行 `dft setup codex --project --flow --flow-root blocks/cpu`。盘点和预览范围限于该子目录。 |
+| 提问时自动查证 | 在获准的工程根目录运行 `dft setup codex --project --flow --auto-check`，在 `/hooks` 审阅。可配合站点审核材料，直接看到当前映射、唯一推荐和阻断。[Codex、Claude Code 与 Pi 配置](harness/HOSTS.md#提问时自动核对) |
+| 准备作业前强制审核 | 在工程 Flow 登记参数中增加 `--flow-require-review scan_en=SIG-03`。所选端口必须有完整且适用的强制证据。缺记录或仅有建议会阻止准备。[适用范围](harness/HOSTS.md#准备前的必需审核) |
+| 核对 X 敏感性和 Scan 有效沿 | 用 `dft flow window --record samples.json` 离线计算。加 `--format openui` 输出本地只读卡片。要让 Agent 调用，可在工程 Flow 登记时加 `--flow-window-checks`。[样本格式与边界](harness/HOSTS.md#采样窗口与只读卡片) |
+| 核对候选控制信号 | 可信操作员可用 `--flow-review` 和 `--flow-review-sha256` [接入站点审核记录](harness/HOSTS.md#接入站点审核记录)。参见 [Flow 指南](harness/FLOW.md#核对信号映射)，按实例查看反例和缺件，离线复核 RTL DRC 失败。 |
+| 增加已获批的工程证据 | 运行 `dft setup codex --project -p ./dft.project.json --disclosure "$DISCLOSURE"`。独立服务 `dft_project` 只开放获批且具备输入的查询。 |
+| 预览或移除 | 在对应范围的命令后加 `--dry-run` 或 `--remove`，变更后重新打开 Codex。 |
+| 使用 Claude Code、Pi 或独立的 Codex 目录 | 参见[接入已有 Agent](#接入已有-agent)。可选的 `dft connect --example` 连通性测试只使用合成数据。 |
+
+使用 [Release 安装包](https://github.com/AaronGrity/DFT-Harness/releases/latest)前，先检查 `dft setup codex --help`。`v0.1.0` 尚未提供这条命令。在本版源码根目录可直接运行 `./dft setup codex --global`。配置范围、手写服务、工程绑定和迁移步骤见[宿主指南](harness/HOSTS.md)。
+
+从 0.2.0 起，可以用 `dft --version` 或 `dft doctor` 中的 `harness_version` 核对安装版本。具备 Tessent 2025.4 运行许可和本地单元库时，可用[可选 RTL DRC 验收脚本](harness/integrations/tessent/README.md)在自建电路上复现缺少模块定义的错误，在脚本与库不变的条件下复跑并核对结果。
 
 ## 快速上手
 
@@ -96,6 +103,20 @@ demo=harness/integrations/wave-mcp
 
 ## 从需求搭建 DFT 流程
 
+在允许模型接收工程元数据和生成脚本的 RTL 工程根目录执行。`.dft-review` 和 `.dft-job` 必须是新目录。后者会包含选定的设计输入副本，应保存在私有区域。
+
+```sh
+dft setup codex --project --flow --flow-out .dft-review --flow-job .dft-job
+dft host
+codex
+```
+
+> 按当前工程已有的文件清单、RTL、时钟约束和团队方法，先搭建 `rtl.drc`。列出顶层、时钟、库的依据和缺件，展示 .do。确认后生成草稿，先不要运行。
+
+`dft_flow` 会按阶段关联已审阅的方法卡。用 `--flow-spec design.json` 提供已确认的工程事实，用 `--flow-card team.md` 指定允许发给模型的站点卡片。重复配置时请带全需保留的参数并重开会话。**执行需独立授权。** 站点冻结计划并由操作员批准后，`dft_runner` 可让 AI 请求这一次 Tessent 作业，回读退出码、DRC 规则与日志行号。详见[从工程生成到受控运行](harness/FLOW.md#从已有-rtl-生成并运行单个目标)。
+
+### 只做架构评估
+
 给出顶层模块、输入阶段、测试功能和故障模型。以下命令会在仓库外新建一个复核目录。
 
 ```sh
@@ -123,6 +144,7 @@ review="$(mktemp -d)/review"
 | [查看工程拓扑和阶段](harness/CONSOLE.md) | `dft gui -p dft.project.json` |
 | [把一次运行与计划对照](harness/FLOW.md) | `dft -p dft.project.json --index run.json` |
 | [追踪 X 传播](harness/integrations/wave-mcp/XTRACE.md) | `dft trace-x --help` |
+| [从 VCD/FST 定位 X、Scan 链间分歧并复验](harness/integrations/wave-mcp/REVIEW.md) | `dft flow wave --help` 或项目工具 `dft_wave_review` |
 | [排查图样错配](harness/integrations/wave-mcp/PATTERN.md) | `dft diagnose-pattern --help` |
 | [准备核级交付材料](harness/OWNER.md) | `dft owner --help` |
 
@@ -130,7 +152,7 @@ review="$(mktemp -d)/review"
 
 ## 接入已有 Agent
 
-`dft connect` 会在新目录中生成 Codex、Pi 和 Claude Code 的 MCP 配置，以及配套的 [DFT Skill](harness/skills/tessent-dft-assistant/SKILL.md)。推荐把生成目录作为 Agent 宿主的工作目录。在仓库根目录可以先用合成的测试访问机制（TAM）案例试用。
+需要独立接入目录时，`dft connect` 会在新目录中生成 Codex、Pi 和 Claude Code 的 MCP 配置，以及配套的 [DFT Skill](harness/skills/tessent-dft-assistant/SKILL.md)。在仓库根目录可以先用合成的测试访问机制（TAM）案例试用。
 
 ```sh
 host_dir="$(mktemp -d)/dft-host"
@@ -153,7 +175,7 @@ printf '%s\n' "$host_dir"
 
 预期结果指向路径 `p2` 的证据 `E1`。先检查选择寄存器是否正确更新，再查核内图样。
 
-接入真实工程时，需要指定工程描述和已批准的披露策略。MCP 服务只提供允许披露的字段和只读工具。宿主自带工具的权限需要单独核对。不要把含有现场路径或授权材料的生成目录提交到公共仓库。
+通过 `connect` 查询真实工程时，需要工程描述和已批准的披露策略。这个查询服务只读。工程盘点、生成和单计划执行各有独立入口。宿主自带工具的权限需要单独核对。不要把现场路径、授权材料或作业副本提交到公共仓库。
 
 ## 离线 DFT 知识
 

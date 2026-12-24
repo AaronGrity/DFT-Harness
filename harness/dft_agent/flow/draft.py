@@ -43,12 +43,23 @@ def _record(name, origin, architecture, stages, inventory, target, synthetic=Fal
     )
 
 
-def compile_design(root, requirements, brief="", target=None):
+def compile_design(root, requirements, brief="", target=None, *, discovery=None):
     spec, arch = propose(requirements, brief)
     name = spec.get("project") or spec.get("top") or "UNBOUND"
     rows = closure(derive(spec, arch), target)
     inventory = inputs(root, spec, design_units(spec), rows)
+    if discovery is not None:
+        selected = discovery["unit"] or spec.get("top") or "UNBOUND"
+        entry = next((s for s in rows if s["design"] == selected and s["task"] == "rtl_drc"), None)
+        require(entry, "选定阶段未使用本次盘点的设计，请核对 --unit 与 --stage")
+        entry["missing"].extend("discovery." + item["code"] for item in discovery["issues"])
+        known = {item["path"]: item for item in inventory}
+        for item in discovery["sources"]:
+            require(known.setdefault(item["path"], item) == item, "盘点期间源文件发生变化，请重新盘点")
+        inventory = [known[k] for k in sorted(known)]
     doc = _record(name, "requirements", arch, propagate(rows), inventory, target)
+    if discovery is not None:
+        doc["discovery"] = discovery
     scripts = {}
     for row in rows:
         draft = emit(row, spec)

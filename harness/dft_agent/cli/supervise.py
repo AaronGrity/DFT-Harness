@@ -5,7 +5,7 @@ import os
 from dft_agent.runs.qualification import installed_engine
 
 
-def execute(args):
+def engine_path():
     engine = installed_engine()
     from dft_agent.core.resources import ASSETS
 
@@ -13,9 +13,16 @@ def execute(args):
         from dft_agent.runs.qualification import pair
 
         pair(engine)
+    return engine
+
+
+def execute(args):
+    engine = engine_path()
     cmd = [str(engine), args.action]
     if args.action in ("approve", "run"):
         cmd.extend(["--plan", str(args.plan)])
+    if args.action == "run" and args.plan_sha256 is not None:
+        cmd.extend(["--plan-sha256", args.plan_sha256])
     if getattr(args, "directory", None):
         cmd.append(str(args.directory))
     if args.action == "trial":

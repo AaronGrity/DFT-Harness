@@ -18,22 +18,62 @@ def register_focus(sub):
     bind.add_argument("--reference", help="独立参考文件。缺少时仅收录已报告的错配。")
 
 
-def register_hosts(sub):
+def _binding_inputs(parser):
     from dft_agent.mcp.hosts import FILES
 
+    parser.add_argument("--root", type=Path, help="design root for an explicit project binding")
+    parser.add_argument("--disclosure", type=Path, help="approved MCP fields for this project")
+    for name in FILES:
+        parser.add_argument("--" + name.replace("_", "-"), type=Path)
+    parser.add_argument("--library", type=Path, action="append", default=[])
+    parser.add_argument("--backend", choices=("wave-mcp", "wellen", "both"))
+
+
+def register_hosts(sub):
     parser = sub.add_parser(
         "connect", help="Create a new local Codex / Pi / Claude Code work directory with shared DFT skills"
     )
     parser.add_argument("--out", type=Path, required=True, help="new directory, never an existing project")
     parser.add_argument("--example", action="store_true", help="use only the fixed synthetic TAM case")
     parser.add_argument("-p", "--project", help="ssn, stack or a local project profile")
-    parser.add_argument("--root", type=Path)
-    parser.add_argument("--disclosure", type=Path, help="approved MCP fields for this project")
-    for name in FILES:
-        parser.add_argument("--" + name.replace("_", "-"), type=Path)
-    parser.add_argument("--library", type=Path, action="append", default=[])
-    parser.add_argument("--backend", choices=("wave-mcp", "wellen", "both"))
+    _binding_inputs(parser)
+    setup = sub.add_parser("setup", help="在全局或当前工程安装 Codex MCP 和 Skill")
+    codex = setup.add_subparsers(dest="client", required=True).add_parser(
+        "codex", allow_abbrev=False,
+        description="默认只开放随包知识。在工程根目录用 --project -p PROFILE --disclosure POLICY 另行绑定工程。",
+    )
+    scope = codex.add_mutually_exclusive_group(required=True)
+    scope.add_argument("--global", dest="scope", action="store_const", const="global",
+                       help="安装到当前用户，适用于任意工作目录")
+    scope.add_argument("--project", dest="scope", action="store_const", const="project",
+                       help="仅安装到当前工程目录")
+    codex.add_argument("--dry-run", action="store_true", help="只检查并预览变更")
+    codex.add_argument("--remove", action="store_true", help="移除该范围内由 setup 管理的配置和 Skill")
+    codex.add_argument("-p", "--profile", dest="project", help="工程描述文件，仅用于 --project")
+    codex.add_argument("--flow", action="store_true",
+                       help="允许宿主盘点当前工程的 RTL，获取相对路径、设计元数据与生成预览")
+    codex.add_argument("--flow-root", type=Path, help="将 --flow 盘点限制在当前工程下的一个相对子目录")
+    codex.add_argument("--auto-check", action="store_true",
+                       help="仅与 --project --flow 配合，注册提问时的本地只读检查")
+    codex.add_argument("--auto-stage", help="自动检查的固定目标，默认 rtl.drc")
+    codex.add_argument("--auto-unit", help="自动检查的固定有源设计定义")
+    codex.add_argument("--flow-window-checks", action="store_true", help="增加无文件访问的单窗口采样计算工具")
+    codex.add_argument("--flow-spec", type=Path, help="已确认的本地设计需求 JSON")
+    codex.add_argument("--flow-card", type=Path, action="append", default=[],
+                       help="指定可提供给宿主的已审核 RTL DRC 方法卡，可重复")
+    codex.add_argument("--flow-require-review", action="append", default=[], metavar="ROLE=RULE",
+                       help="登记作业准备前的必需审核，如 scan_en=SIG-03，可重复")
+    codex.add_argument("--flow-review", type=Path, help="为工程盘点指定站点审阅记录")
+    codex.add_argument("--flow-review-sha256", help="配合 --flow-review 指定独立核对的审阅记录摘要")
+    codex.add_argument("--flow-out", type=Path, help="允许宿主向此新目录写入一次 Flow 草稿")
+    codex.add_argument("--flow-job", type=Path, help="允许在此新目录准备一次含设计输入副本的作业")
+    codex.add_argument("--flow-bindings", type=Path, help="为已有单目标草稿指定站点核对过的完整作业绑定")
+    codex.add_argument("--runner-plan", type=Path, help="仅限隔离执行环境，绑定已冻结的单一计划")
+    codex.add_argument("--runner-sha256", help="配合 --runner-plan 指定独立复核的计划摘要")
+    codex.set_defaults(example=False)
+    _binding_inputs(codex)
     sub.add_parser("mcp-example", help="Serve only the built-in synthetic TAM case over stdio")
+    sub.add_parser("mcp-knowledge", help="Serve only the read-only catalog and bundled reviewed cards over stdio")
     host = sub.add_parser("host", help="显示 Codex、Claude Code 和 Pi 的 DFT Harness 接入面板")
     host.add_argument("--path", type=Path, default=Path.cwd(), help="宿主接入目录，默认当前目录")
     host.add_argument("--json", action="store_true", help="输出机器可读的连接状态")
@@ -60,11 +100,14 @@ class SafeParser(argparse.ArgumentParser):
 
 
 def parser():
+    from dft_agent.core.resources import HARNESS_VERSION
+
     cli = SafeParser(
         prog="dft",
         description=__doc__,
         epilog="./dft 进入轻量问答，./dft workbench 打开完整 TUI，./dft gui 启动原生桌面窗口，./dft ui --help 查看界面选项。",
     )
+    cli.add_argument("--version", action="version", version="DFT Harness " + HARNESS_VERSION)
     sub = cli.add_subparsers(dest="action", required=True)
     from dft_agent.cli.owner import register
 
@@ -191,6 +234,7 @@ def parser():
         if name in ("approve", "run", "propose"):
             cmd.add_argument("--plan", type=Path, required=True)
         if name == "run":
+            cmd.add_argument("--plan-sha256", help="核对将获授权执行的计划原始字节摘要")
             cmd.add_argument("directory", type=Path, nargs="?")
         if name == "propose":
             cmd.add_argument("--advice", type=Path, required=True)
@@ -242,6 +286,8 @@ def parser():
         if name in ("suggest", "ask", "benchmark", "query", "mcp"):
             cmd.add_argument("--disclosure", type=Path, required=name == "query")
         if name == "benchmark":
+            cmd.add_argument("--rule-results", type=Path, metavar="PATH",
+                             help="Score a reviewed base/cards/rules holdout batch offline")
             cmd.add_argument("--cases", type=Path)
             cmd.add_argument("--answers", type=Path)
             cmd.add_argument("--ratings", type=Path)
@@ -261,6 +307,7 @@ def parser():
             cmd.add_argument("--delivery", type=Path, help="bind an offline block handoff for dft_delivery")
             cmd.add_argument("--pattern-case", type=Path, help="bind a local compare failure at startup")
             cmd.add_argument("--x-case", type=Path, help="bind a local X trace at startup")
+            cmd.add_argument("--wave-case", type=Path, help="bind a local X or scan waveform review at startup")
         if name == "suggest":
             cmd.add_argument(
                 "--task", required=True, choices=("architecture", "atpg", "interconnect", "debug")

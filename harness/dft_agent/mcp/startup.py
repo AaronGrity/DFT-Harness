@@ -10,7 +10,7 @@ def dispatch(args, *, inspect_tools=False):
     if action not in ("mcp", "query") or (inspect_tools and (action != "mcp" or not args.strict_tools)):
         raise ValueError("invalid MCP startup")
     base, data = profile(args.project, args.root)
-    snapshot = x_view = pattern_view = None
+    snapshot = x_view = pattern_view = wave_view = None
     strict = action == "mcp" and args.strict_tools
     if strict:
         from dft_agent.inspection.scene import from_profile
@@ -20,11 +20,20 @@ def dispatch(args, *, inspect_tools=False):
         from_profile(base, data, args.project, args.run_dir, args.log, args.delivery)
     elif action == "mcp" and (args.policy_sha256 or args.context_sha256):
         raise PermissionError("digest requires strict tools")
-    if not args.pattern_case and (
+    if not args.pattern_case and not args.wave_case and (
         args.reference or (args.sdf and not args.x_case) or args.recheck or args.recheck_log
     ):
         raise ValueError("pattern options require --pattern-case")
-    if args.pattern_case:
+    if args.wave_case:
+        from dft_agent.wave.experiment import public_view, review
+
+        if (args.case or args.x_case or args.pattern_case or args.sdf or args.reference
+                or args.recheck_log or not args.disclosure or not args.wave or not args.netlist):
+            raise ValueError("incomplete or mixed wave review")
+        grant = host_rules if strict else policy.bind(args.disclosure, data["name"])
+        policy.authorize_tool(grant, data["name"], "dft_wave_review")
+        wave_view = public_view(review(args, args.wave_case, project_id=data["name"]))
+    elif args.pattern_case:
         from dft_agent.wave.pattern_trace import diagnose, public_view
 
         if (
@@ -82,6 +91,7 @@ def dispatch(args, *, inspect_tools=False):
             profile=args.project,
             snapshot=snapshot,
             x_view=x_view,
+            wave_view=wave_view,
             pattern_view=pattern_view,
             delivery=args.delivery,
             strict=strict,
@@ -108,6 +118,7 @@ def dispatch(args, *, inspect_tools=False):
                 profile=args.project,
                 snapshot=snapshot,
                 x_view=x_view,
+                wave_view=wave_view,
                 pattern_view=pattern_view,
                 delivery=args.delivery,
                 rules=policy.bind(args.disclosure, data["name"]),

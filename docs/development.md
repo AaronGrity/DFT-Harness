@@ -31,7 +31,7 @@ DFT_PYTHON=python3.10 ./install.sh --wave --offline --wheelhouse ./wheels \
 "$HOME/tools/dft-wave/bin/dft" doctor
 ```
 
-如需手动安装，已激活的虚拟环境可执行 `python -m pip install --no-index ./dft_harness-0.1.0-py3-none-any.whl`。联网时也可用 `python3.10 -m pip install '.[wave]'`，此方式只固定直接依赖，要求严格复现时请使用上述哈希清单。
+如需手动安装，已激活的虚拟环境可执行 `python -m pip install --no-index ./dft_harness-0.2.0-py3-none-any.whl`。联网时也可用 `python3.10 -m pip install '.[wave]'`，此方式只固定直接依赖，要求严格复现时请使用上述哈希清单。
 
 ### 生成发行包
 
@@ -48,6 +48,8 @@ DFT_PYTHON=python3.10 ./packaging/release.sh
 发布前在目标 Linux 系统核对二进制兼容性。CI 对 PR 和 main 执行测试并生成构建产物。仅推送与 `pyproject.toml` 版本匹配的 `v` 标签时，才会在验证成功后创建 GitHub Release。不会上传到 PyPI。下载后核对 SHA256SUMS，再解压 Linux 包，按包内 README 操作。
 
 ## 一次安装，在各个工程使用
+
+使用 Codex 时，安装后运行 `dft setup codex --global`。随后进入任意工程目录启动 `codex`，在会话内用 `/mcp` 核对 `dft`。只接入单个工程时，在其根目录运行 `dft setup codex --project`。两者默认只开放随包知识。授权工程服务、配置预览和移除见[宿主指南](../harness/HOSTS.md)。
 
 Linux 启动器 [dft](../dft) 只从自身所在位置选择程序，保留调用者的工作目录。在仓库根目录运行以下命令。
 
@@ -86,6 +88,8 @@ python3.9 -IB build/dft.pyz doctor
 ```
 
 `make test-smoke` 包含 `make check` 和架构回归。`make build-cli` 生成一个独立的单文件应用，输出文件必须是新文件。上面的最后一行按本机的 Python 3.9 路径举例。源码和单文件程序未配套 Rust 监督器时，`doctor` 会报告 `pair_compatible: false`。
+
+装有 Codex CLI 时可选跑 `make test-codex`。它使用临时 HOME、独立 Codex 配置和两个合成工程目录，调用 Codex app-server 核对 Skill 发现、离线卡片查询、工程字段过滤和移除后其他 MCP 服务的保留情况。测试不读取个人 Codex 凭据，不发起模型对话或启动 EDA。客户端升级时可用这条命令检查协议兼容性。
 
 ## 构建 Linux 配套安装
 

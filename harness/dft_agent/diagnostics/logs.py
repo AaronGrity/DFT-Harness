@@ -38,6 +38,7 @@ _DC_UNRESOLVED = re.compile(
 )
 
 TIPS = {
+    "UNDEFINED_MODULE": "核对首个未定义模块、RTL 文件清单、宏开关和库模型。补齐定义后用相同约束复跑，避免自动黑盒掩盖缺件。",
     "TIMING": "存在负裕量或时序违例。核对路径端点、时钟模式、库单位与实际约束，不能用优化过程的进度列判断收敛。",
     "LINK": "DC 报告未解析引用。检查 LINK-5、UID-341、link_library 与宏单元模型，再核对链接结果和时序检查范围。",
     "FILTERED": "检测到过滤后写出的图样。逐份比对保存数、仿真数和 ATPG 总数，单独记录串行和并行范围。",
@@ -57,7 +58,7 @@ def analyze(text, code=None):
     return scan_lines(io.StringIO(text, newline=None), code)
 
 
-def scan_lines(lines, code, details=None):
+def scan_lines(lines, code, details=None, *, event_stats=False) -> dict:
     mismatches = Mismatches()
     breakdown = FaultTable()
     trials = FaultSamples()
@@ -105,6 +106,7 @@ def scan_lines(lines, code, details=None):
 
     scan_mode = None
     mode, rule_events, reset_risks = None, [], []
+    event_count = 0
     tests, rules, evidence, hints = [], Counter(), [], {}
     rule_reports = Counter()
     errors = 0
@@ -339,6 +341,7 @@ def scan_lines(lines, code, details=None):
             if not other:
                 other = _RAM_WARNING.match(line)
             if rule or other:
+                event_count += 1
                 key, n = (rule[1], int(rule[2])) if rule else (other[2], int(other[1]))
                 is_warning = "Warning:" in line
                 if is_warning:
@@ -372,7 +375,9 @@ def scan_lines(lines, code, details=None):
             name = "CRASH"
         elif ERROR.search(line):
             name = "DRC" if "rule" in line.lower() else "ERROR"
-            if re.search(r"licen[cs]e|checkout", line, re.I):
+            if re.match(r"^//\s+Error:\s+(?:Undefined module\b|Instance of undefined model\b)", line, re.I):
+                name = "UNDEFINED_MODULE"
+            elif re.search(r"licen[cs]e|checkout", line, re.I):
                 name = "LICENSE"
             elif re.search(r"tsdb|graybox|read_design|design_id|\.tcd|dft_inserted_designs/", line, re.I):
                 name = "TSDB"
@@ -409,7 +414,7 @@ def scan_lines(lines, code, details=None):
         if code is None or "COUNT" in hints
         else "NO_ERROR_DETECTED"
     )
-    return dict(
+    result = dict(
         stage_design=stage_design,
         design=design, mode=current_mode, atpg_mode=current_mode, scan_mode=scan_mode, clocks=sorted(clocks),
         fault_model=fault_model, faults=faults, source_lines=source_lines,
@@ -443,6 +448,9 @@ def scan_lines(lines, code, details=None):
         first_errors=evidence,
         checks=[TIPS[k] for k in hints if k in TIPS],
     )
+    if event_stats:
+        result["event_stats"] = dict(events=event_count, retained=len(rule_events))
+    return result
 
 
 def exit_file(path):

@@ -60,6 +60,47 @@ fn run_dir(run: &str) -> Result<PathBuf> {
     Ok(control_root()?.join("runs").join(run))
 }
 
+// A point-in-time explanation only. Never creates control state or reserves
+// a job. The scheduler repeats all authorization checks at dispatch.
+fn readiness(root: &Path, path: &Path, expected: &str) -> &'static str {
+    let Ok(raw) = workspace::reviewed_plan(path, expected) else {
+        return "PLAN";
+    };
+    let Ok(plan) = parse::<Plan>(&raw) else {
+        return "PLAN";
+    };
+    let Ok(site) = site_at(root) else {
+        return "SITE";
+    };
+    let Ok(g) = grant(&plan.run_id) else {
+        return "GRANT";
+    };
+    let Ok(time) = now() else {
+        return "CLOCK";
+    };
+    if g.expires_at <= time {
+        return "EXPIRED";
+    }
+    let Ok(accepted) = authorize(&raw, &g, &site, time) else {
+        return "POLICY";
+    };
+    if checker(&accepted).is_err() {
+        return "CHECKER";
+    }
+    if root
+        .join("runs")
+        .join(&accepted.run_id)
+        .try_exists()
+        .unwrap_or(true)
+    {
+        return "USED";
+    }
+    if workspace::verify_sources(&accepted).is_err() {
+        return "INPUT";
+    }
+    "READY"
+}
+
 #[derive(Deserialize, Serialize, PartialEq, Debug)]
 #[serde(rename_all = "UPPERCASE")]
 enum Status {
@@ -621,10 +662,27 @@ fn existing(arg: &str) -> Result<(PathBuf, Plan)> {
 pub fn cli(args: &[String]) -> Result<i32> {
     let root = control_root()?;
     let (plan, mut journal) = match args {
-        [act, flag, path, rest @ ..] if act == "run" && flag == "--plan" && rest.len() <= 1 => {
-            let raw = fs::read(path)?;
+        [act, flag, path, key, expected]
+            if act == "readiness" && flag == "--plan" && key == "--plan-sha256" =>
+        {
+            let gate = readiness(&root, Path::new(path), expected);
+            println!("{}", json!({"gate":gate,"can_start":gate == "READY"}));
+            return Ok(0);
+        }
+        [act, flag, path, rest @ ..] if act == "run" && flag == "--plan" => {
+            // Check the same bytes that go through authorization and into the journal.
+            let (raw, rest, pinned) = match rest {
+                [key, expected, dir @ ..] if key == "--plan-sha256" && dir.len() <= 1 => {
+                    (workspace::reviewed_plan(Path::new(path), expected)?, dir, true)
+                }
+                [] | [_] => (fs::read(path)?, rest, false),
+                _ => return Err("invalid run arguments".into()),
+            };
             let id = parse::<Plan>(&raw)?.run_id;
             let p = authorized(&raw, &id)?;
+            if pinned {
+                workspace::verify_sources(&p)?;
+            }
             let dir = run_dir(&id)?;
             if rest.first().is_some_and(|path| Path::new(path) != dir) {
                 return Err("wrong control path".into());

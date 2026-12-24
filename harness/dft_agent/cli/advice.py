@@ -22,6 +22,14 @@ def debug_session(result, args):
 def command(args):
     action = args.action
     if action == "benchmark":
+        if args.rule_results is not None:
+            from dft_agent.advice.benchmark import evaluate_rules
+            from dft_agent.core.errors import require
+
+            other = (args.preview_sha256, args.disclosure, args.cases, args.answers, args.ratings)
+            require(not args.send and all(value is None for value in other), "规则评测仅允许本地评分")
+            return evaluate_rules(args.rule_results)
+
         from dft_agent.advice.benchmark import benchmark, evaluate
 
         if args.cases or args.answers or args.ratings:

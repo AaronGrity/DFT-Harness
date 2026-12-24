@@ -4,11 +4,11 @@ import asyncio
 import hashlib
 import json
 import os
-from pathlib import Path
 import shutil
 import sys
 import tempfile
 from importlib.metadata import version
+from pathlib import Path
 
 LIMIT = 256
 
@@ -18,7 +18,15 @@ class EvidenceError(Exception):
 
 
 def diagnostic(error):
-    if isinstance(error, ExceptionGroup):
+    # The locked 3.10 environment includes the exceptiongroup backport.
+    if sys.version_info < (3, 11):
+        try:
+            from exceptiongroup import BaseExceptionGroup as Group
+        except ImportError:
+            Group = ()
+    else:
+        from builtins import BaseExceptionGroup as Group
+    if isinstance(error, Group):
         return ", ".join(dict.fromkeys(diagnostic(e) for e in error.exceptions))
     return str(error) if isinstance(error, EvidenceError) else type(error).__name__
 
@@ -123,8 +131,10 @@ def capture(wave, case, backend, extra=()):
         path = Path(folder).resolve() / ("capture" + wave.suffix)
         shutil.copyfile(wave, path)
         with path.open("rb") as src:
-            require(hashlib.file_digest(src, "sha256").hexdigest() == case["wave_sha256"],
-                    "wave digest")
+            digest = hashlib.sha256()
+            for chunk in iter(lambda: src.read(1024 * 1024), b""):
+                digest.update(chunk)
+            require(digest.hexdigest() == case["wave_sha256"], "wave digest")
         if path.suffix == ".vcd":
             validate_vcd_time(path)
         readers, versions, first_check = [], {}, None
@@ -157,6 +167,7 @@ def main():
 
 def read_wellen(path, case, extra=()):
     from fractions import Fraction
+
     import pywellen
 
     wave = pywellen.Waveform(str(path))
@@ -173,7 +184,12 @@ def read_wellen(path, case, extra=()):
 
 
 async def read_mcp(path, case, extra=()):
+    return await asyncio.wait_for(_session(path, case, extra), timeout=35)
+
+
+async def _session(path, case, extra):
     from fractions import Fraction
+
     from mcp import Client, StdioServerParameters
 
     work = str(path.parent)
@@ -184,7 +200,7 @@ async def read_mcp(path, case, extra=()):
         env["VCD2FST_BIN"] = converter
     server = StdioServerParameters(command=sys.executable, cwd=work, env=env,
                                    args=["-I", "-B", "-m", "wave_mcp.server", "--transport", "stdio"])
-    async with asyncio.timeout(35), Client(server) as client:
+    async with Client(server) as client:
         async def call(name, **kwargs):
             result = await client.call_tool(name, kwargs)
             obj = result.structured_content

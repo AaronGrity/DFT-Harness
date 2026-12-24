@@ -2,6 +2,8 @@
 
 [仓库入口](README.md)　·　[中文首页](README.zh-CN.md)　·　[开发与部署](docs/development.md)
 
+**DFT 信号与 RTL DRC**　[决策设计](docs/designs/2026-12-21-dft-expert-rules-design.md) · [Golden 规则候选集](docs/designs/2026-12-21-dft-golden-rules.md) · [实施计划](docs/plans/2026-12-21-dft-expert-rules.md)。已实现离线判定、宿主接入和本地复验。20 条规则仍为候选，默认不进入模型上下文。站点逐条审核后才能在指定范围启用。见[信号映射](harness/FLOW.md#核对信号映射)与[宿主配置](harness/HOSTS.md#接入站点审核记录)。
+
 工程师在 SSH 里查 C4、在原生窗口查看同一发生号、再让宿主查询获准的字段，三条路径应指向同一份材料。本仓库把**工程事实、工程师能做的操作、对外可披露的内容**分开处理。
 
 应用是一个按职责分包的 Python 程序。源码与 `dft.pyz` 使用同一套模块。Rust 监督器是独立进程，现场 EDA 工具保有自己的会话与对象。模型、图形窗口、波形后端均按需接入。没有为每个能力引入一套服务或插件协议。
@@ -33,6 +35,7 @@
 | 接波形读库或增加时延观测 | [波形桥](harness/integrations/wave-mcp/) 读数据，[wave.control_window](harness/dft_agent/wave/control_window.py) 和 [wave.gates](harness/dft_agent/wave/gates.py) 解释观测 | [波形集成](harness/integrations/wave-mcp/test_c27.py) · [时延](harness/tests/debug/test_scan_sdf.py) |
 | 新增现场定位方式 | [eda.context](harness/dft_agent/eda/context.py) 定义返回值，[eda.session](harness/dft_agent/eda/session.py) 管理绑定，[eda.bridge](harness/dft_agent/eda/bridge.py) 对接 [Tcl](harness/eda/) | [原生适配器](harness/tests/eda/) |
 | 改终端追问、页面或桌面显示 | [Conversation](harness/dft_agent/console/prompt.py) 维护对话，[Workspace](harness/dft_agent/console/workspace.py) 保存选择范围，[present](harness/dft_agent/console/present.py) 展示 | [交互](harness/tests/console/) |
+| 从工程目录直接用 Codex | [cli.codex](harness/dft_agent/cli/codex.py) 选择范围和服务，[cli.codex_config](harness/dft_agent/cli/codex_config.py) 校验并更新受管配置，[cli.host](harness/dft_agent/cli/host.py) 显示本地配置 | [接入与移除](harness/tests/architecture/test_codex_setup.py) · [知识服务](harness/tests/advice/test_knowledge_server.py) |
 | 接入另一个 Agent、模型或披露字段 | [cli.connect](harness/dft_agent/cli/connect.py)、[mcp.hosts](harness/dft_agent/mcp/hosts.py)、[disclosure](harness/dft_agent/advice/disclosure.py) 和 [advisor](harness/dft_agent/advice/advisor.py) | [宿主](harness/tests/advice/test_host_setup.py) · [披露](harness/tests/advice/test_policy.py) |
 | 修改作业审批、重跑或交付依据 | [Rust 合同](supervisor/src/contract.rs)、[调度](supervisor/src/scheduler.rs)、[历史重验](harness/dft_agent/runs/history.py) 和 [交付](harness/dft_agent/owner/delivery.py) | [运行](harness/tests/runs/) · [核级交付](harness/tests/owner/) · [Rust](supervisor/src/tests/) |
 
@@ -44,7 +47,12 @@
 flowchart TB
     entry["./dft · agent.py · dft.pyz"] --> cli["cli · 参数、命令与退出码"]
     cli --> ui["console · SSH / TUI / Tk"]
-    cli --> mcp["mcp · 只读工具"]
+    cli --> mcp["mcp · 知识与授权证据查询"]
+    cli --> author["cli.flow_service · 工程生成服务"]
+    author --> intake["flow.discovery · RTL、清单、约束"]
+    author --> methods["advice.flow_guidance · 适用方法与缺件"]
+    author --> build
+    cli --> runner["cli.flow_runner · 单一计划服务"]
     cli --> build["flow · 规划、草稿、绑定"]
     cli --> model["advice · 显式模型请求"]
     ui --> read["inspection · 工程事实与导航"]
@@ -63,6 +71,7 @@ flowchart TB
     read --> handoff["owner · 交付与变更"]
     handoff --> runs["runs · 历史与资格"]
     cli -.-> native["dft-supervisor · Rust 审批与调度"]
+    runner -.-> native
     native -.-> worker["dft.pyz --worker · checks"]
     audit --> checks["checks · 验收与冻结合同"]
     runs --> checks
@@ -93,15 +102,33 @@ flowchart TB
 | [console](harness/dft_agent/console/) | 终端对话、显式选择、完整 TUI、可选原生窗口 | 自行重算验收、签核或覆盖率 |
 | [cli](harness/dft_agent/cli/) | 参数、错误和退出码、命令组装、显式监督器交接 | 领域判据和共享状态 |
 
-## 从四条链路理解关键约束
+## 从五条链路理解关键约束
 
 **1　设计请求和完整工程各有自己的范围。** `project.profiles.profile` 选定根目录和描述，`flow.planning.plan_view` 计算目标及依赖。`project_details` 为查看全工程补充观测与阶段，并核对工程范围摘要。终端、MCP 和交付读取同一套结果。查看其他实例不会把它加入可执行范围。`flow.spec`、`flow.graph` 与 `flow.draft` 编译需求，`flow.report` 组织交付文件，只有明确调用 `flow.publish` 才发布评审目录。`flow.contracts` 校验约束，`flow.binding` 只为支持的目标产生待审核配置。草稿不自带批准。
 
 **2　同一个 C4 可能有多轮和多个端点。** `diagnostics.logs` 保留来源与检查轮次，`diagnostics.drc` 解释所选发生项。`console.scope` 解析发生号、行号或当前报告序号，`console.prompt` 持有本页可用选择。只有旧日志时返回可复查的人工线索。工程师明确准备定位后，`eda.session.Binding` 为已经登记的工具生成一次性请求。Tcl 端消费时，适配器重新核对进程、材料和原生目标。材料改变时废弃关联。WLF 标记与离线 VCD、FST 调查使用不同入口。
 
-**3　宿主收到的数据和模型收到的数据分开控制。** `cli.connect` 生成目标服务器参数，`mcp.startup.dispatch` 先按严格模式预检，实际启动仍走同一个函数。`mcp.stdio` 处理协议，`mcp.tools.query` 核对工程和授权字段，`advice.disclosure` 对批准的内容做投影并在释放前复核。调用者自己的模型与其他工具由宿主管理。应用内显式模型请求走独立的 `advice.advisor`。预览、现场授权和发送确认沿用原有规则。接入另一种宿主时无需复制 DFT 规则。
+**3　宿主收到的数据和模型收到的数据分开控制。** `setup codex` 默认只注册 `dft`。`mcp.stdio.serve_knowledge` 只接受知识查询和能力查询，不构造工程上下文。显式绑定工程时，`dft_project` 和 `connect` 复用 `cli.connect.server` 生成参数，`mcp.startup.dispatch` 在配置和实际启动时按严格模式预检。`mcp.tools.query` 核对工程，`advice.disclosure` 只返回获批字段并在释放前复核。宿主控制自己的模型与其他工具。应用内显式模型请求单独走 `advice.advisor`。
 
 **4　运行、核验与交付分层。** `cli.supervise` 显式交接到成对的 Rust 程序。[main.rs](supervisor/src/main.rs) 读取受信任位置的站点配置，[contract.rs](supervisor/src/contract.rs) 核对约束，[scheduler.rs](supervisor/src/scheduler.rs) 调度，[journal.rs](supervisor/src/journal.rs) 和 [recovery.rs](supervisor/src/recovery.rs) 记录与恢复。作业停止后，`--worker` 从压缩包直接进入 [checks.worker](harness/dft_agent/checks/worker.py)。`runs.binding.bind_run` 核对当前工程与历史记录。`audit.index.capture` 新建作业索引，`audit.jobs.audit` 只复核已提供的证据。交付结论还要满足 `owner.delivery` 的各项要求。已显示的指标不授予站点资格。
+
+**5　从工程生成脚本到运行使用相互独立的权限。** [flow_input](harness/dft_agent/cli/flow_input.py) 将本地参数和模型选项归一化。[discovery](harness/dft_agent/flow/discovery.py) 记录设计证据与冲突，[flow_guidance](harness/dft_agent/advice/flow_guidance.py) 关联方法、适用版本和待确认项。[flow_service](harness/dft_agent/cli/flow_service.py) 只在显式指定目录时开放写入。方案摘要约束生成内容，清单摘要约束待审目录，[staging](harness/dft_agent/flow/staging.py) 只复制目标需要的文件。`flow freeze` 结合站点策略冻结作业。独立的 [flow_runner](harness/dft_agent/cli/flow_runner.py) 只接收一份计划与摘要，申请执行、查询发布记录并重验同次证据。两个服务共用 `mcp.stdio.session` 传输，分别声明工具。知识和证据查询入口无法调用生成或运行代码。只有受信操作员可以批准。见[宿主操作](harness/HOSTS.md#按工程生成-flow)与[运行测试](harness/tests/runs/test_flow_runner.py)。
+
+## 从站点审核到单项判定
+
+同一实例、访问路径、模式、协议版本和事件窗口内才可合并证据。站点独立审核原件和披露范围。`reviewed` 只提供建议，`verified` 要有独立验证，`required` 还要站点明确指定受限动作。文件中的级别、摘要或模型意见都不能代替审核。
+
+| 步骤 | 模块职责 |
+| --- | --- |
+| 选择范围 | `cli.flow_input` 供 CLI 与 `cli.flow_service` 共用。`checks.review_input` 验证记录结构和指定摘要，`flow.binding.review_scope` 以盘点的定义、实例和合法阶段限定范围。未绑定的规划保留原行为。 |
+| 核对映射 | `checks.claims` 区分同值、冲突和缺证。`checks.signals` 计算 SIG-01 至 SIG-04、SIG-06、SIG-07。`checks.mapping` 分候选匹配证据、标记反例和到期动作，再判断是否有唯一建议。`advice.investigations` 为其余四条 SIG 和 DRC-03 至 DRC-08 提供调查步骤，不能认定根因。 |
+| 生成与交接 | `advice.decision_view` 仅裁剪宿主可见结果。`flow.report` 保存本地决策与草稿，`flow.binding` 在绑定和准备时复算方案、端口和当期要求。判断不自动改写 Tcl、约束、豁免或严重级别。 |
+| 复验 | `diagnostics.logs` 统计已识别事件，`cli.flow_runner` 提供受限摘要，`checks.acceptance` 单独判定作业。`advice.investigation_review` 读取两次发布与指定材料，`runs.comparison` 追溯原始检查和下游输入，调用 `checks.drc_review` 与 `checks.recheck` 核对 DRC-01、DRC-02、DRC-09、DRC-10 涉及的身份、覆盖、差异与复验。`verified=true` 只表示记录一致。 |
+| 评测 | `advice.rule_evaluation` 在本地汇总同一模型的三组盲评结果。公开的 60 个合成输入只用于开发。真实工具支持、站点验证、留出集收益和签核均须独立取证。 |
+
+## 提问时的只读检查
+
+[cli.prompt](harness/dft_agent/cli/prompt.py) 连接 Codex 和 Claude Code 的提问钩子及 Pi 扩展。[advice.flow_assist](harness/dft_agent/advice/flow_assist.py) 只用问题选择任务，不从自然语言接受路径、授权或目标。匹配工程请求后，`flow_service.preflight` 复用 MCP 的输入核对、编译和可披露视图，独立检查本次读取期间材料是否变化。[checks.signals](harness/dft_agent/checks/signals.py) 为可见的选中端口提供组内序号。提问检查不保留提案，写入和准备仍通过原入口重新核验。详见[提问时自动核对](harness/HOSTS.md#提问时自动核对)。
 
 ## 如何保持这种结构
 
@@ -132,7 +159,9 @@ python3.9 -IB harness/tools/architecture.py --json
 | 范围 | 命令与前提 |
 | --- | --- |
 | 结构和分发 | `make test-architecture`。检查反例、包清单、清洁启动、源码与压缩包、入口帮助和文档链接 |
-| 新源码包 | `make test-smoke`。增加合成 Flow、DRC 和问答。Linux、标准库 Python 3.9+，不需要现场输入 |
+| 信号与 RTL DRC | `make test-expert`。离线核对规则、覆盖边界、CLI 与 MCP、调查和评测。含监督器的合成作业另见[运行测试](harness/tests/runs/test_flow_runner.py) |
+| 新源码包 | `make test-smoke` 包含 `test-architecture` 和 `test-expert`，再测合成 Flow、DRC 和问答。Linux、标准库 Python 3.9+，不需要现场输入 |
+| Codex 客户端 | `make test-codex`。需先安装 Codex CLI，在临时 HOME 和两个合成目录里验证 Skill、工具调用、字段范围和移除 |
 | 指定行为 | 在 `harness/` 内运行 `python3.9 -EsB -m unittest -v tests.flow.test_flow_graph tests.debug.test_debug` |
 | Rust 与安装 | `make test-rust`。按[构建指南](docs/development.md#构建-linux-配套安装)生成配套发行目录，核对 SHA256SUMS 和 `doctor`。完整脚本回归还需要构建 debug 二进制 |
 | 通用回归 | `make test`。默认使用合成输入。构建 debug 和 release 二进制可启用监督器与安装测试，`DFT_TEST_GUI=1` 配合支持 Tk 的 Python 和独立显示器 |

@@ -5,20 +5,83 @@ import json
 import os
 import re
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from types import SimpleNamespace
 
 from dft_agent.checks.acceptance import CHECKS, simulation_gate
 from dft_agent.checks.freeze import stage_inputs
+from dft_agent.checks.mapping import project_review
+from dft_agent.checks.review_input import load_review
 from dft_agent.core.errors import require
 from dft_agent.core.files import read, read_json
-from dft_agent.core.records import fields, names, number, parse, schema, sha, valid_sha
+from dft_agent.core.records import fields, names, number, parse, same_json, schema, sha, valid_sha
+from dft_agent.core.watch import observe_inputs, unchanged
 from dft_agent.flow.contracts import required_checks, tool_for
+from dft_agent.flow.discovery import verify_ports
 from dft_agent.flow.draft import compile_design
 from dft_agent.flow.files import verify
-from dft_agent.flow.graph import closure, design_units
+from dft_agent.flow.graph import closure, derive, design_units
 from dft_agent.flow.inventory import source_status
 from dft_agent.flow.planning import plan_view
+from dft_agent.flow.publish import new_directory
+from dft_agent.flow.review_policy import evaluate, requirements
 from dft_agent.flow.spec import relative, resolve_features
 from dft_agent.project.profiles import ID
+
+_TSDB_WRITERS = ("access", "logic", "scan", "patterns")
+
+
+def proposal_digest(doc, design, script_pins):
+    """Hash the exact saved configuration, including editable defaults and all draft scripts."""
+    plan = {k: v for k, v in doc.items() if k != "proposal_sha256"}
+    return sha(dict(plan=plan, spec=design, scripts=script_pins))
+
+
+def _verify_proposal(folder, saved, design):
+    """Check consistency with the proposal. A trusted manifest is still needed for approval."""
+    discovery = saved.get("discovery", {})
+    markers = {"signal_scope", "required_signals", "input_ports_returned", "input_ports_truncated"}
+    if "review_mode" not in saved and "expert" not in saved and markers.isdisjoint(discovery):
+        return  # Legacy discovery and drafts compiled without discovery predate this contract.
+    require(saved.get("review_mode") == ("expert" if "expert" in saved else "unbound")
+            and markers <= discovery.keys(), "盘点审阅模式与当前方案不符")
+    scripts = {s["script"]: read(folder, s["script"])[1] for s in saved["stages"] if s.get("script")}
+    require(saved.get("proposal_sha256") == proposal_digest(saved, design, scripts),
+            "审阅方案或设计配置已变化，请重新规划")
+
+
+def review_scope(doc: dict, spec: dict, instance: str) -> dict:
+    """Only the site record can select an instance, within the inventoried design."""
+    name = doc["discovery"].get("unit") or spec.get("top")
+    units = design_units(spec)
+    require(name in units, "请先核对盘点的设计定义")
+    unit = units[name]
+    require(instance in ([name] if unit["root"] else unit["instances"]), "审核实例不在所选定义中")
+    ids = [s["id"] for s in derive(spec, doc["architecture"]) if s["design"] == name]
+    return dict(unit=unit, release=spec.get("release"), topology=spec.get("topology"),
+                stage_ids=ids, instance=instance)
+
+
+def preparation_gaps(doc, reviewed_outputs=False):
+    """Classify limits of the generated bindings before the host offers to prepare a job."""
+    gaps = ["required." + pair for pair in doc.get("review_policy", {}).get("missing", ())]
+    if "expert" in doc:
+        for action in ("build", "prepare"):
+            gaps.extend(f"expert.{action}.{rule}" for rule in doc["expert"]["holds"][action])
+    if not doc["target"]:
+        return [*gaps, "single_target"]
+    rows = doc["stages"]
+    if any(s["status"] != "draft" for s in rows):
+        gaps.append("stage_inputs")
+    if len({s["design"] for s in rows}) != 1:
+        gaps.append("separate_designs")
+    if any(tool_for(s) != "dofile" for s in rows):
+        gaps.append("site_wrapper")
+    if any(item["kind"] == "directory" for item in doc["inputs"]):
+        gaps.append("tsdb_inputs")
+    if not reviewed_outputs and any(s["task"] in _TSDB_WRITERS for s in rows):
+        gaps.append("tsdb_outputs")
+    return gaps
 
 
 def _vector_suggestions(benches):
@@ -28,6 +91,13 @@ def _vector_suggestions(benches):
             yield bench + suffix
         if bench.endswith("_parallel.v"):
             yield bench + ".chain.name"
+
+
+def _site_rules(doc, stage):
+    discovery = doc["discovery"]
+    if stage["task"] == "rtl_drc" and stage["design"] == discovery["facts"].get("top"):
+        return discovery["fail_on_rules"]
+    return []
 
 
 def template(doc, spec, files):
@@ -51,6 +121,10 @@ def template(doc, spec, files):
             checks["outputs"] = writes.copy()
         if tool == "dofile":
             digest = hashlib.sha256(files[s["script"]]).hexdigest()
+            if "discovery" in doc:
+                checks["tessent"] = spec["release"]
+                if required := _site_rules(doc, s):
+                    checks["fail_on_rules"] = required
         elif tool == "questa":
             reads.extend(_vector_suggestions(s["read_artifacts"]))
             checks["transcripts"] = writes.copy()
@@ -182,6 +256,45 @@ def _select(form, wanted, allowed):
     return rows
 
 
+def _tsdb_handoff(stage, writes, databases):
+    if stage["task"] in _TSDB_WRITERS:
+        target = stage["tsdb_output"]
+        require(
+            target in databases
+            and any(f.startswith(target + "/") for f in set(writes) - set(stage["write_artifacts"])),
+            stage["id"] + " 须在固定产物之外逐项提供 TSDB 输出与元数据，请复核 --bindings",
+        )
+
+
+def _binding_bytes(path, pin):
+    raw = read(path.parent.resolve(strict=True), path.name, 32 * 2**20)
+    digest = hashlib.sha256(raw).hexdigest()
+    require(pin in (None, digest), "已登记的作业绑定发生变化")
+    form = parse(raw.decode("utf-8"))
+    require(isinstance(form, dict), "作业绑定需要 JSON 对象")
+    return form, digest
+
+
+def review_outputs(directory, path, pin=None):
+    """Register one operator-provided inventory for the existing single-target review."""
+    verify(directory)
+    raw = read(directory, "flow.json", 64 * 2**20)
+    doc = parse(raw.decode("utf-8"))
+    require(isinstance(doc, dict), "无效的流程文件")
+    form, digest = _binding_bytes(path, pin)
+    require(
+        doc["target"] and doc.get("discovery") and not preparation_gaps(doc, True)
+        and form.get("flow_sha256") == hashlib.sha256(raw).hexdigest(),
+        "请使用此工程单目标草稿对应的作业绑定",
+    )
+    wanted = doc["stages"]
+    rows = _select(form, wanted, {s["id"] for s in wanted})
+    databases = _paths(form["tsdb_roots"], "tsdb_roots")
+    for stage, row in zip(wanted, rows):
+        _tsdb_handoff(stage, row["writes"], databases)
+    return digest
+
+
 def _files(root, rows, dbs, wanted, unit, catalog):
     """Apply the supervisor's single-writer and immutable input rules before freeze."""
     databases = _paths(dbs, "tsdb_roots")
@@ -229,12 +342,7 @@ def _files(root, rows, dbs, wanted, unit, catalog):
         sources = set(reads) - set(external)
         require(set(stage["read_artifacts"]) <= sources, sid + " 未声明脚本所需的上游交付文件")
         require(set(stage["write_artifacts"]) <= set(writes), sid + " 固定输出未完整列入 writes")
-        if task in ("access", "logic", "scan", "patterns"):
-            target = stage["tsdb_output"]
-            require(
-                target in databases and any(f.startswith(target + "/") for f in writes),
-                sid + " 须逐项提供 TSDB 输出文件，包含元数据",
-            )
+        _tsdb_handoff(stage, writes, databases)
         for db in stage["tsdb_reads"]:
             if db in catalog:
                 continue
@@ -285,7 +393,37 @@ def _files(root, rows, dbs, wanted, unit, catalog):
     return result, sorted(grouped)
 
 
-def _load_selected(args, root):
+def _recheck_expert(args, root, saved, doc, spec):
+    path = getattr(args, "expert_review", None)
+    pin = getattr(args, "expert_sha256", None)
+    required = requirements(getattr(args, "require_review", ()))
+    policy = saved.get("review_policy")
+    require((policy is None and not required) or
+            (required and isinstance(policy, dict) and required == policy.get("required")),
+            "请沿用规划时登记的全部 --require-review 条件")
+    if "expert" not in saved and path is None and pin is None:
+        require(not required, "必需的站点审阅记录未绑定")
+        return
+    expert = saved.get("expert")
+    require(saved["target"] == args.stage and path is not None and args.manifest_sha256
+            and isinstance(expert, dict) and pin is not None and expert.get("pin") == pin,
+            "需复核原目标与站点材料")
+    review = load_review(path, pin)
+    # Use the newly compiled closure with the verified, pinned discovery sources.
+    current = dict(doc, discovery=saved["discovery"])
+    scope = review_scope(current, spec, review["subject"]["instance"])
+    verify_ports(root, scope["unit"], saved["discovery"])
+    require(same_json(saved["discovery"]["selection"].get("signals", {}), scope["unit"].get("signals", {})),
+            "信号映射已变化")
+    checked = project_review(current, scope, review, pin)
+    require(same_json(checked, expert), "决策或证据已变化")
+    if required:
+        verified = evaluate(required, review, checked, current)
+        require(same_json(verified, policy) and not verified["missing"], "所选端口未通过全部必需审核")
+    require(not any(checked["holds"][action] for action in ("build", "prepare")), "当前阶段仍缺必需证据")
+
+
+def _load_selected(args, root, job_root=None):
     """Regenerate the requested closure. A self-written checksum cannot un-block a draft."""
     folder = args.directory
     verified = verify(folder, expected=args.manifest_sha256)
@@ -299,6 +437,7 @@ def _load_selected(args, root):
     for stage in original:
         require(stage["status"] == "draft", stage["id"] + " 缺少已复核的输入或现场专用方法，不能绑定")
     spec = read_json(folder / "config/design.json", 8 * 2**20)
+    _verify_proposal(folder, saved, spec)
     doc, spec, scripts = compile_design(root, spec, target=args.stage)
     require(
         doc["name"] == saved["name"]
@@ -307,6 +446,9 @@ def _load_selected(args, root):
         "设计需求已变化，请重新搭建",
     )
     catalog = {r["path"]: r for r in saved["inputs"]}
+    for item in saved.get("discovery", {}).get("sources", []):
+        require(catalog.get(item["path"]) == item == source_status(root, item["path"]),
+                "盘点依据已变化，请重新搭建")
     require(all(catalog.get(item["path"]) == item for item in doc["inputs"]), "工程输入已变化，请重新搭建")
     for a, b in zip(original, doc["stages"]):
         require(
@@ -315,12 +457,26 @@ def _load_selected(args, root):
             and read(folder, a["script"], 4 * 2**20) == scripts[b["script"]].encode(),
             "草稿阶段或脚本与现有需求不一致，请重新搭建",
         )
-    form = read_json(args.bindings or folder / "config/bindings.json", 32 * 2**20)
+    _recheck_expert(args, root, saved, doc, spec)
+    form, _ = _binding_bytes(args.bindings or folder / "config/bindings.json",
+                             getattr(args, "bindings_sha256", None))
     require(form.get("flow_sha256") == hashlib.sha256(raw).hexdigest(), "绑定清单与流程摘要不符")
     rows = _select(form, original, {s["id"] for s in saved["stages"] if s["status"] == "draft"})
+    if "discovery" in saved:
+        for row, step in zip(rows, original):
+            if row["tool"] == "dofile":
+                checks = row["checks"]
+                require(isinstance(checks, dict) and checks.get("tessent") == spec["release"]
+                        and set(_site_rules(saved, step)) <= set(checks.get("fail_on_rules", [])),
+                        "请保留盘点时指定的 Tessent 版本及站点 DRC 验收")
     names = {s["design"] for s in original}
     require(len(names) == 1, "跨定义交付需要独立的现场集成工程")
     unit = design_units(spec)[names.pop()]
+    if job_root is not None:
+        from dft_agent.flow.staging import materialize
+
+        materialize(root, folder, job_root, rows, original, catalog)
+        root = job_root
     stages, dbs = _files(root, rows, form["tsdb_roots"], original, unit, catalog)
     return (
         doc,
@@ -337,14 +493,10 @@ def _load_selected(args, root):
     )
 
 
-def bind(args):
-
-    root = args.root.resolve(strict=True)
-    require(root.is_dir(), "请选择有效的输入工程目录")
-    folder = args.directory.resolve(strict=True)
-    out = args.out.parent.resolve(strict=True) / args.out.name
-    require(out != folder and folder not in out.parents, "绑定配置须存放在审阅目录之外")
-    doc, spec, u, stages, info = _load_selected(args, root)
+def _bound_profile(args, root, out, job_root):
+    doc, spec, u, stages, info = _load_selected(args, root, job_root)
+    if job_root is not None:
+        root = job_root
     top = u["name"]
     require(ID.fullmatch(doc["name"]), "请指定满足监督器要求的 --project-name，以字母或数字开头")
     goal = dict(id=args.stage, stage=args.stage, kind="custom", instance=top)
@@ -372,9 +524,7 @@ def bind(args):
         "绑定的工程仍缺少必要条件",
     )
     raw = (json.dumps(profile, ensure_ascii=False, allow_nan=False, indent=2) + "\n").encode()
-    with os.fdopen(os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
-        f.write(raw)
-    return dict(
+    return raw, info["manifest_sha256"], dict(
         schema=1,
         project=doc["name"],
         profile=str(args.out),
@@ -386,3 +536,35 @@ def bind(args):
         execution_authorized=False,
         signoff_granted=False,
     )
+
+
+def bind(args, *, job_root=None):
+    root = args.root.resolve(strict=True)
+    require(root.is_dir(), "请选择有效的输入工程目录")
+    folder = args.directory.resolve(strict=True)
+    out = args.out.parent.resolve(strict=True) / args.out.name
+    require(out != folder and folder not in out.parents, "绑定配置须存放在审阅目录之外")
+    with NamedTemporaryFile(dir=out.parent, prefix=".dft-bind-") as staged:
+        with observe_inputs() as inputs:
+            raw, manifest_pin, result = _bound_profile(args, root, out, job_root)
+            staged.write(raw)
+            staged.flush()
+            verify(folder, expected=manifest_pin)
+        require(unchanged(inputs), "站点材料或工程输入已变化，请重新核对")
+        os.link(staged.name, out)
+    return result
+
+
+def prepare(args):
+    folder = args.directory.resolve(strict=True)
+    dest = args.out.parent.resolve(strict=True) / args.out.name
+    require(folder not in dest.parents and dest != folder, "作业目录须独立于审阅目录")
+    with new_directory(dest) as work:
+        profile = work / "job.dft.json"
+        request = SimpleNamespace(**dict(vars(args), out=profile))
+        with observe_inputs() as inputs:
+            result = bind(request, job_root=work)
+            verify(folder, expected=args.manifest_sha256)
+        require(unchanged(inputs), "站点材料或工程输入已变化，请重新核对")
+        result["profile"] = str(dest / profile.name)
+    return result

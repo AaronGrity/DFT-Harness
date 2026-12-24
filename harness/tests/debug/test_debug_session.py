@@ -75,6 +75,26 @@ class DebugSession(unittest.TestCase):
         self.assertEqual(session["evidence"]["categories"], ["C27"])
         self.assertIn("limitations", session)
 
+    def test_undefined_module_stops_at_input_closure_and_keeps_first_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "native.log"
+            log.with_suffix(".exit").write_text("1\n")
+            for text, kind in (("Undefined module 'tile' found.", "UNDEFINED_MODULE"),
+                               ("Instance of undefined model found.", "UNDEFINED_MODULE"),
+                               ("Other tool failure.", "ERROR")):
+                log.write_text("//  command: check_design_rules\n//  Error: " + text + "\n")
+                result = subprocess.run([sys.executable, "-EsB", ROOT / "agent.py", "debug", log, "--session"],
+                                        capture_output=True)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                session = json.loads(result.stdout)["debug_session"]
+                self.assertEqual(session["decision"], "BLOCKED")
+                self.assertEqual(session["evidence"]["first_errors"][0]["line"], 2)
+                self.assertEqual(session["evidence"]["categories"], [kind])
+                self.assertNotIn("没有足够", session["next_actions"][0])
+                if kind == "UNDEFINED_MODULE":
+                    self.assertIn("文件清单", session["next_actions"][0])
+                    self.assertIn("黑盒", session["next_actions"][0])
+
     def test_successful_drc_with_same_run_exit_is_reviewable(self):
         with tempfile.TemporaryDirectory() as root:
             root = Path(root)

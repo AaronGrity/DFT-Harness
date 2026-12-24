@@ -14,9 +14,9 @@ from pathlib import Path
 STANDARD = set(
     """
 argparse base64 bisect codecs collections contextlib contextvars copy csv ctypes curses
-dataclasses decimal errno fcntl fractions functools gzip hashlib heapq hmac html http
+dataclasses decimal errno fcntl fractions functools graphlib gzip hashlib heapq hmac html http
 importlib io json locale math os pathlib platform re secrets select shlex shutil signal
-ssl stat subprocess sys tempfile termios time tkinter types typing unicodedata urllib
+ssl stat subprocess sys tempfile termios time tkinter tomllib types typing unicodedata urllib
 weakref zipfile zlib
 """.split()
 )
@@ -57,7 +57,7 @@ ALLOWED = {
 }
 
 # Transitive exclusions also apply through otherwise permitted packages.
-NO_AUTHORING = {"flow.binding", "flow.publish", "flow.draft", "audit.index"}
+NO_AUTHORING = {"flow.binding", "flow.publish", "flow.draft", "flow.staging", "audit.index"}
 READ_ONLY = NO_AUTHORING | {"checks.worker", "cli", "owner.decision", "advice.advisor", "eda.bridge"}
 FORBIDDEN = {
     "flow.planning": NO_AUTHORING | {"flow.files", "checks.freeze", "checks.worker"},

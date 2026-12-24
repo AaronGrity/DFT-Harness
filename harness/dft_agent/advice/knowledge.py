@@ -15,11 +15,15 @@ def _values(value):
 
 
 def parse_card(path: Path, source: str = "builtin") -> dict:
-    if source not in ALLOWED_SOURCES:
-        raise ValueError("invalid source: %s" % source)
     if not hasattr(path, "read_text"):
         path = Path(path)
-    text = path.read_text(encoding="utf-8")
+    return parse_text(path.read_text(encoding="utf-8"), source, path)
+
+
+def parse_text(text: str, source: str, path=None) -> dict:
+    """Parse the exact bytes already inspected by a caller with a bounded local read."""
+    if source not in ALLOWED_SOURCES:
+        raise ValueError("invalid source: %s" % source)
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         raise ValueError("malformed header: expected opening ---")
@@ -107,7 +111,6 @@ def validate_pack(root: Path, include_draft: bool = False) -> dict:
             if not path.read_text(encoding="utf-8").lstrip().startswith("---"):
                 continue
             card = parse_card(path)
-            card_status = card["metadata"]["status"]
             cards.append(card)
             if card["id"] in seen:
                 errors.append("duplicate id %s: %s and %s" % (card["id"], seen[card["id"]], path))

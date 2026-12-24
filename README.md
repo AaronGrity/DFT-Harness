@@ -4,7 +4,7 @@
 
 **An AI agent harness for chip design-for-test (DFT) with Siemens Tessent.** Trace DRC violations to log lines, check ATPG coverage by fault model, and draft flows over SSH.
 
-**Recommended first step is MCP-first integration.** Connect DFT Harness to the agent host you already use, such as Codex, Claude Code or Pi. The host provides the model and conversation. DFT Harness provides the Tessent DFT Skill, read-only MCP tools, offline knowledge cards and evidence boundary. Use the standalone CLI and GUI for local inspection and approval. The built-in API is a secondary path for explicitly authorized model requests. See the [host guide](harness/HOSTS.md) for an on-premises Qwen endpoint and client-specific checks.
+**Start with [MCP in your existing agent](#mcp-first-integration).** Run `dft setup codex --global` once, then open Codex in your design directory. The host supplies the model. DFT Harness adds a Tessent Skill and reviewed offline knowledge. Enable [project flow tools](#draft-a-dft-flow) to derive scripts from existing RTL and team methodology. Claude Code, Pi and on-premises Qwen clients can use the same [stdio services](harness/HOSTS.md).
 
 All bundled examples, logs and waveforms are synthetic. They come from fixtures and small testbenches written for this repository. [Reproduce the examples](docs/development.md#示例来源与复验).
 
@@ -36,27 +36,34 @@ You can also run `./dft` directly from source. For a precompiled supervisor, use
 
 ## MCP-first integration
 
-Start by adding DFT Harness as an MCP server to an existing agent client. A real project connection can expose the DFT Skill, `dft_lookup`, project-scoped read-only tools and the offline knowledge pack when those fields are approved. The host keeps control of the conversation, model, permissions and approval flow. You do not need to configure `DFT_API_URL` for this path. The synthetic smoke test below intentionally exposes only its fixed example tools.
-
-From the DFT Harness checkout, create a new connection directory. The `--out` directory must not already exist. This first command uses the fixed synthetic case to verify client connectivity.
+**Open Codex in your design directory.** Use Codex's own model and credentials. You can leave `DFT_API_URL` and `DFT_API_MODEL` unset. Run setup once per user, then start Codex from any design root.
 
 ```sh
-harness_root="$PWD"
-host_dir="$(mktemp -d)/dft-agent"
-"$harness_root/dft" connect --example --out "$host_dir"
-cd "$host_dir"
-"$harness_root/dft" host
+dft setup codex --global
+cd /path/to/your/design
+codex
 ```
 
-Open this directory with the client you use and confirm the generated MCP entry before asking a DFT question.
+In Codex, use `/mcp` to check for `dft`. Ask a DFT question directly, or select `$tessent-dft-assistant` to see the Skill. Try asking “How do I investigate Tessent C4 clock load violations? Cite the knowledge cards and list the evidence I still need.”
 
-| Client | Start in the generated directory | Confirm the MCP connection |
-| --- | --- | --- |
-| Codex | `codex` | `codex mcp list` or `/mcp` |
-| Claude Code | `claude` | `claude mcp list` or `/mcp` |
-| Pi | `pi` | `pi mcp list` |
+The default server offers `dft_capabilities` and `dft_lookup`. It searches reviewed offline cards without opening your design, running EDA or loading an example. The client's own file and shell access is controlled separately. Run `dft host` in a terminal to inspect the configuration.
 
-The generated directory contains `.codex/config.toml`, `.mcp.json`, `.pi/mcp.json` and the DFT Skill files. Review the paths and disclosure policy before enabling the connection. For a real project, replace `--example` with `-p <project-profile> --root <design-root> --disclosure <approved-policy>` and choose a new `--out` directory. See [Connect an agent](#connect-an-agent) and the [host guide](harness/HOSTS.md) for the full project command, trust prompts and on-premises model setup.
+| What you need | Command |
+| --- | --- |
+| Limit installation to this design | Run `dft setup codex --project` in the design root. Review the settings before trusting the project in Codex. |
+| Plan from existing RTL | `dft setup codex --project --flow` lets the client see project metadata, relative paths and script previews. Add `--flow-out .dft-review` to allow writing a fresh draft. |
+| Limit inventory to one design | Run `dft setup codex --project --flow --flow-root blocks/cpu` to keep sibling designs outside the Flow inventory. |
+| Check evidence before the model answers | Run `dft setup codex --project --flow --auto-check` at an authorized design root. Review the hook in `/hooks`. With a site review, the prompt includes selected signals, unique recommendations and remaining holds. [Setup for Codex, Claude Code and Pi](harness/HOSTS.md#提问时自动核对) |
+| Require a site check before job preparation | Add `--flow-require-review scan_en=SIG-03` to project Flow setup. The selected port must have complete, applicable, mandatory evidence. Missing or advisory reviews block preparation. [Policy and scope](harness/HOSTS.md#准备前的必需审核) |
+| Check a sampled window | Run `dft flow window --record samples.json` offline. Use `--format openui` for a local read-only card, or enable `--flow-window-checks` on project Flow setup for an agent. [Input format and limits](harness/HOSTS.md#采样窗口与只读卡片) |
+| Check a proposed control signal | A trusted operator can [register a site review](harness/HOSTS.md#接入站点审核记录) with `--flow-review` and `--flow-review-sha256`. The [Flow guide](harness/FLOW.md#核对信号映射) explains counterexamples, missing evidence and how to recheck an RTL DRC failure offline. |
+| Add approved evidence to this project | Run `dft setup codex --project -p ./dft.project.json --disclosure "$DISCLOSURE"`. The separate `dft_project` service exposes only approved queries with available inputs. |
+| Preview or undo setup | Add `--dry-run` or `--remove` to the same scope. Reopen Codex after changes. |
+| Use Claude Code, Pi or an isolated Codex folder | Follow [Connect an agent](#connect-an-agent). The optional `dft connect --example` test uses synthetic data only. |
+
+Check `dft setup codex --help` before using a [release build](https://github.com/AaronGrity/DFT-Harness/releases/latest). Version `v0.1.0` predates this command. With this checkout you can run `./dft setup codex --global` directly. See the [host guide](harness/HOSTS.md) for scope, existing servers, project bindings and migration.
+
+Run `dft --version` or check `harness_version` in `dft doctor` on 0.2.0 and later. With a licensed Tessent 2025.4 installation and a local cell library, the [optional RTL DRC test](harness/integrations/tessent/README.md) reproduces a missing module in synthetic RTL and checks the corrected run with the same script and library.
 
 ## Quick start
 
@@ -96,6 +103,20 @@ The ATPG example uses interactive `dft`. The `--plain` view summarizes the repor
 
 ## Draft a DFT flow
 
+Run this in an approved design root where the host may receive design metadata and generated commands. Choose new private output directories. The job directory will contain copies of selected design inputs.
+
+```sh
+dft setup codex --project --flow --flow-out .dft-review --flow-job .dft-job
+dft host
+codex
+```
+
+> Use the project filelist, RTL, clock constraints and reviewed methodology to plan `rtl.drc`. Show where the top, clocks and libraries came from. Ask about unresolved facts and show the .do before writing anything. Hold execution.
+
+Add `--flow-spec design.json` for known facts and `--flow-card team.md` for each reviewed site card approved for disclosure to the host. Retain all desired project options when reconfiguring and reopen the client. **Execution is separately authorized.** Once an operator approves a frozen plan, `dft_runner` can dispatch that exact Tessent job and verify the exit status, DRC rules and log line numbers. See the [project flow guide](harness/FLOW.md#从已有-rtl-生成并运行单个目标).
+
+### Plan from goals alone
+
 Start with a top module, the input stage, test features and fault models. This example creates a new review directory outside the checkout.
 
 ```sh
@@ -123,6 +144,7 @@ Run `export PATH="$PWD:$PATH"` once from the checkout root. Switch to a design d
 | [Explore a design in the GUI](harness/CONSOLE.md) | `dft gui -p dft.project.json` |
 | [Review a run against its plan](harness/FLOW.md) | `dft -p dft.project.json --index run.json` |
 | [Trace an unknown value](harness/integrations/wave-mcp/XTRACE.md) | `dft trace-x --help` |
+| [Locate X and scan link discrepancies in VCD/FST and recheck a second capture](harness/integrations/wave-mcp/REVIEW.md) | `dft flow wave --help` or the project tool `dft_wave_review` |
 | [Diagnose a pattern mismatch](harness/integrations/wave-mcp/PATTERN.md) | `dft diagnose-pattern --help` |
 | [Prepare a core handoff](harness/OWNER.md) | `dft owner --help` |
 
@@ -139,7 +161,7 @@ host_dir="$(mktemp -d)/dft-host"
 printf '%s\n' "$host_dir"
 ```
 
-Review `.codex/config.toml`, `.pi/mcp.json` and `.mcp.json` before enabling them. Open the generated directory with Codex, Pi or Claude Code, then confirm the DFT MCP server in that host. Once the [host is connected](harness/HOSTS.md), try this prompt.
+Review `.codex/config.toml`, `.pi/mcp.json` and `.mcp.json` before enabling them. Open the generated directory with Codex, Pi or Claude Code, then [confirm the DFT MCP server](harness/HOSTS.md) in that host.
 
 The generated directory also contains a `DFT-HARNESS.md` capability panel, `AGENTS.md` for Codex and `CLAUDE.md` for Claude Code. Run `dft host` inside the directory to see the configured host connections, Skill, MCP tools and read-only boundary. The host session itself still needs confirmation in Codex, Pi or Claude Code.
 
@@ -153,7 +175,7 @@ The generated directory also contains a `DFT-HARNESS.md` capability panel, `AGEN
 
 The expected finding is `E1` on path `p2`. Check the selection register update before investigating the core patterns.
 
-For a real design, supply a project profile and an approved disclosure policy. The policy limits which fields the MCP server can return. The host’s own tools have separate permissions. Do not commit a generated connection directory that contains site-specific paths or authorization material.
+To query a real design with `connect`, supply a project profile and an approved disclosure policy. This query service is read-only. Project discovery, draft generation and single-plan execution have separate entry points. The host’s own tools have separate permissions. Keep private paths, authorization records and job copies out of public repositories.
 
 ## Offline DFT knowledge
 

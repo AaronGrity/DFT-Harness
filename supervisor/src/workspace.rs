@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs::{self, File, OpenOptions},
-    io,
+    io::{self, Read},
     os::{
         fd::FromRawFd,
         unix::fs::{DirBuilderExt, MetadataExt, OpenOptionsExt},
@@ -61,6 +61,17 @@ fn pinned(path: &Path) -> Result<File> {
         return Err("unsafe file".into());
     }
     Ok(f)
+}
+
+/// Read the same bounded, non-aliased bytes for preflight and pinned dispatch.
+pub(crate) fn reviewed_plan(path: &Path, expected: &str) -> Result<Vec<u8>> {
+    const LIMIT: u64 = 64 * 1024 * 1024;
+    let mut raw = Vec::new();
+    pinned(path)?.take(LIMIT + 1).read_to_end(&mut raw)?;
+    if raw.len() as u64 > LIMIT || sha(&raw) != expected {
+        return Err("frozen plan differs from requested digest".into());
+    }
+    Ok(raw)
 }
 
 fn fingerprint(m: &fs::Metadata) -> (u64, u64, u64, i64, i64) {
@@ -187,6 +198,21 @@ impl Manifest {
         self.passed = true;
         Ok(())
     }
+}
+
+/// Only for authorized plans. Recheck the staged inputs before reservation.
+/// Dispatch still verifies each immutable copy and the outputs of its parents.
+pub(crate) fn verify_sources(p: &Plan) -> Result<()> {
+    let root = &p.baseline.root;
+    if !root.is_absolute() || root.canonicalize()?.as_os_str() != root.as_os_str() {
+        return Err("invalid source root".into());
+    }
+    for s in &p.stages {
+        if digest(&root.join(&s.script), 0)? != s.script_sha256 {
+            return Err("staged script changed".into());
+        }
+    }
+    verify_files(root, &p.input_manifest, 0)
 }
 
 fn verify_files(root: &Path, files: &Hashes, start: u64) -> Result<()> {

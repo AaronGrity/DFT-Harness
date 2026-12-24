@@ -274,6 +274,22 @@ class HostSetup(unittest.TestCase):
         self.assertTrue(panel["safety"]["read_only"])
         self.assertFalse(panel["runtime_verified"])
 
+    def test_generated_guidance_stays_within_the_current_tool_list(self):
+        self.rules.write_text(json.dumps(grant(fields=["dft_plan.stages.id"])))
+        self.setup_client("-p", PROFILE, "--disclosure", self.rules)
+        for name in ("AGENTS.md", "CLAUDE.md", "DFT-HARNESS.md"):
+            guidance = (self.out / name).read_text()
+            self.assertIn("dft_capabilities", guidance)
+            self.assertIn("dft_plan", guidance)
+            self.assertNotIn("dft_recommend", guidance)
+            self.assertNotIn("dft_debug", guidance)
+            self.assertNotIn("dft_stage", guidance)
+            self.assertNotIn("say that DFT Harness is connected", guidance)
+        skill = (self.out / SKILL / "SKILL.md").read_text()
+        self.assertIn("dft_project", skill)
+        self.assertIn("dft_lookup", skill)
+        self.assertIn("scope=knowledge", skill)
+
     def test_host_panel_handles_invalid_and_disabled_host_configs(self):
         self.setup_client("--example")
         claude = self.out / ".mcp.json"

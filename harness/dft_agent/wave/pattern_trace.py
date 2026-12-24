@@ -131,23 +131,27 @@ class Circuit(Cone):
         return order[index]
 
     def read(self, args, path, digest):
-        case = self.case
-        dut = case["dut"]
-        need(all(NAME.fullmatch(p) for p in dut.split(".")), "invalid simulation scope")
-        names = [dut+k.replace("/", ".") for k in self.keys]
-        probe = import_module("integrations.wave-mcp.c27")
-        try:
-            reading, versions, first = probe.capture(
-                path, dict(case, signal=names[0], clock=names[1], wave_sha256=digest), args.backend, names[2:])
-        except KeyError:
-            raise Unknown("missing waveform signal") from None
-        except Exception as exc:
-            raise Unknown(probe.diagnostic(exc)) from None
-        data, clk, samples, *others = reading
-        need(probe.sample(data, clk) == samples, "clock samples disagree with raw transitions")
-        levels = dict(zip(self.keys, [data, clk, *others], strict=True))
-        levels.update({k:[(case["start_ps"],v.constant)] for k,v in self.literals.items()})
-        return levels, versions, first
+        return read_levels(self, args, path, digest)
+
+
+def read_levels(cone, args, path, digest):
+    case = cone.case
+    dut = case["dut"]
+    need(all(NAME.fullmatch(p) for p in dut.split(".")), "invalid simulation scope")
+    names = [dut+k.replace("/", ".") for k in cone.keys]
+    probe = import_module("integrations.wave-mcp.c27")
+    try:
+        reading, versions, first = probe.capture(
+            path, dict(case, signal=names[0], clock=names[1], wave_sha256=digest), args.backend, names[2:])
+    except KeyError:
+        raise Unknown("missing waveform signal") from None
+    except Exception as exc:
+        raise Unknown(probe.diagnostic(exc)) from None
+    data, clk, samples, *others = reading
+    need(probe.sample(data, clk) == samples, "clock samples disagree with raw transitions")
+    levels = dict(zip(cone.keys, [data, clk, *others], strict=True))
+    levels.update({k:[(case["start_ps"],v.constant)] for k,v in cone.literals.items()})
+    return levels, versions, first
 
 
 def annotations(args, case):

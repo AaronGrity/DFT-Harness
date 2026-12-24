@@ -36,6 +36,8 @@ ALLOWED = {
     "dft_trace_x": """observation origin disposition window_ps x_onset_ps first_observed_x_ps x_end_ps
    x_at_rising_edges_ps clock_has_unknown readers_agree candidate_count masked_count opened_at_ps
    candidates.evidence_id candidates.kind candidates.level candidates.observed_since_ps candidates.onset_ps""",
+    "dft_wave_review": """kind origin disposition finding at_ps edge_ps edge_count gap candidate_count
+   readers_agree recheck_status repair_hint next_check root_cause_confirmed execution_authorized signoff_granted""",
     "dft_diagnose_mismatch": """observation disposition origin window_ps readers_agree first_divergence_ps
    scan_cell_mapped reference_used first.pattern first.cycle first.shift_cycle first.time_ps first.actual
    first.expected hypotheses.id hypotheses.kind hypotheses.actual hypotheses.reference hypotheses.onset_ps
@@ -51,6 +53,7 @@ FILES = (
     "log",
     "case",
     "x_case",
+    "wave_case",
     "pattern_case",
     "netlist",
     "wave",
@@ -66,7 +69,7 @@ def context_files(args):
     files = {}
     if args.project not in ("ssn", "stack"):
         files["project"] = Path(args.project).resolve(strict=True)
-    for flag in ("delivery", "case", "x_case", "pattern_case"):
+    for flag in ("delivery", "case", "x_case", "wave_case", "pattern_case"):
         path = getattr(args, flag)
         if path:
             files[flag] = path.absolute()

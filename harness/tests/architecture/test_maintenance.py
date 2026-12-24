@@ -41,6 +41,15 @@ class Maintenance(unittest.TestCase):
         self.assertIn("MCP-first integration", readme)
         self.assertIn("首选 MCP 接入", chinese)
 
+    def test_design_directory_workflow_precedes_the_optional_example(self):
+        for name in ("README.md", "README.zh-CN.md", "harness/HOSTS.md"):
+            with self.subTest(name=name):
+                text = (ROOT / name).read_text(encoding="utf-8")
+                self.assertLess(text.index("dft setup codex --global"), text.index("connect --example"))
+                for item in ("dft setup codex --project", "dft_project", "dft_lookup", "--remove",
+                             "/mcp", "$tessent-dft-assistant"):
+                    self.assertIn(item, text)
+
     def test_navigation_links_and_roles(self):
         docs = [*ROOT.glob("*.md"), *HARNESS.glob("*.md"), *(ROOT / "docs").rglob("*.md")]
         for doc in docs:
@@ -76,9 +85,18 @@ class Maintenance(unittest.TestCase):
                         pending.append(target)
         self.assertEqual({p for p in docs.rglob("*") if p.is_file()} - seen, set())
 
+    def test_expert_coverage_is_reachable(self):
+        src = (ROOT / "Makefile").read_text()
+        self.assertIn("\ntest-expert:", src)
+        self.assertIn("tests.advice.test_rule_evaluation", src)
+        for rel in ("harness/FLOW.md", "harness/HOSTS.md"):
+            self.assertIn("--expert-review", (ROOT / rel).read_text())
+
     def test_developer_targets(self):
         makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-        for target in ("check", "test-architecture", "test-smoke", "test", "test-site", "build-cli", "build-console"):
+        self.assertIn("tests.advice.test_knowledge_server", makefile.split("test-smoke:", 1)[1].split("\n\n")[0])
+        for target in ("check", "test-architecture", "test-smoke", "test-codex", "test", "test-site",
+                       "build-cli", "build-console"):
             self.assertIn("\n" + target + ":", makefile)
         if shutil.which("make"):
             proc = subprocess.run(
@@ -88,6 +106,7 @@ class Maintenance(unittest.TestCase):
                     "check",
                     "test-architecture",
                     "test-smoke",
+                    "test-codex",
                     "test",
                     "build-cli",
                     "build-console",
@@ -100,7 +119,8 @@ class Maintenance(unittest.TestCase):
                 timeout=15,
             )
             self.assertEqual(proc.returncode, 0, proc.stderr)
-            for item in ("tools/architecture.py", "tests/architecture", "discover", "--cli-only"):
+            for item in ("tools/architecture.py", "tests/architecture", "tests.architecture.codex_client",
+                         "discover", "--cli-only"):
                 self.assertIn(item, proc.stdout)
 
     @unittest.skipUnless(shutil.which("make"), "GNU make required")

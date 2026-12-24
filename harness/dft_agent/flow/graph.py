@@ -1,7 +1,7 @@
 """Compile explicit design requirements to a dependency graph, without granting execution."""
 
 from dft_agent.core.errors import require
-from dft_agent.flow.spec import AUX_INPUTS, PACKAGES, TAP, estimates, resolve_features
+from dft_agent.flow.spec import AUX_INPUTS, PACKAGES, TAP, drc_only_2025_4, estimates, resolve_features
 from dft_agent.project.profiles import ordered
 
 # ID-independent contracts. These are review obligations, never observations.
@@ -281,6 +281,8 @@ class _Builder:
                 if access:
                     base += _access(unit, access, drc=True)
                 step("rtl.drc", "rtl_drc", base, design_id="rtl1", features=access or logic)
+                if root and drc_only_2025_4(self.spec, features):
+                    initial.append("tool_release")
             else:
                 initial += base
             for kind, selected in (("access", access), ("logic", logic)):

@@ -13,7 +13,7 @@ from pathlib import Path
 
 def debug_examples():
     """Synthetic fixtures only. Never copy arbitrary project HDL or evidence."""
-    yield from ("DEBUG.md", "PATTERN.md", "XTRACE.md", "requirements.txt")
+    yield from ("DEBUG.md", "PATTERN.md", "XTRACE.md", "REVIEW.md", "requirements.txt")
     for folder in ("reset", "pattern", "xtrace"):
         for name in ("chip.sv", "tb.sv", "disclosure.example.json", "prepare.py"):
             yield folder + "/" + name
@@ -266,7 +266,7 @@ else:
     for name in files:
         write(name, manual(name) if name == "QUICKSTART.md" else (base / name).read_bytes())
 digest = hashlib.sha256(out.read_bytes()).hexdigest()
-with out.with_suffix(".pyz.sha256").open("x", encoding="ascii") as checksum:
+with out.with_suffix(".pyz.sha256").open("x", encoding="utf-8") as checksum:
     print(f"{digest}  {out.name}", file=checksum)
 print(digest, out)
 

@@ -76,7 +76,7 @@ for module in sys.modules:
                 self.assertEqual(p.returncode, 0, p.stderr)
 
     def test_preview_does_not_pull_in_draft_publication_or_binding(self):
-        blocked = {"flow.binding", "flow.publish", "flow.draft", "audit.index"}
+        blocked = {"flow.binding", "flow.publish", "flow.draft", "flow.staging", "audit.index"}
         for source in self.graph.imports:
             if source.split(".")[0] in {"mcp", "inspection", "console"} or source in {
                 "flow.planning",

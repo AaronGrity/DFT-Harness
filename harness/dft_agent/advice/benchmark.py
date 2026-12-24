@@ -5,10 +5,13 @@ import json
 import re
 import secrets
 import time
+from pathlib import Path
 
 from dft_agent.advice import advisor
 from dft_agent.advice import disclosure as policy
 from dft_agent.advice.reference import _unique, lookup
+from dft_agent.advice.rule_evaluation import score as score_rules
+from dft_agent.core.files import read_json
 
 # Each case uses the same question and options in both arms.
 CASES = [
@@ -273,6 +276,11 @@ def score(cases, model, answers, reviews, directory=None):
                 request_count=len(items), answers_sha256=_hash(answers), reviews_sha256=_hash(reviews),
                 by_family={family: {arm: _metrics(pairs) for arm, pairs in arms.items()}
                            for family, arms in groups.items()})
+
+
+def evaluate_rules(path: Path) -> dict:
+    """Score an existing batch locally without preparing requests."""
+    return score_rules(read_json(path, 8 * 2**20))
 
 
 def evaluate(args):

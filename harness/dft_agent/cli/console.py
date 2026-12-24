@@ -14,7 +14,7 @@ ACTIONS = ("ui", "tui", "gui")
 
 def normalize(argv):
     # Preserve the original non-interactive JSON/HTML exporter only when requested.
-    if not argv or (argv[0].startswith("-") and argv[0] not in ("-h", "--help")):
+    if not argv or (argv[0].startswith("-") and argv[0] not in ("-h", "--help", "--version")):
         return ["ui", *argv]
     if argv[0] == "workbench" and not any(x.split("=", 1)[0] in ("--out", "--format") for x in argv[1:]):
         return ["ui", "--full", *argv[1:]]
